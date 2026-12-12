@@ -14,11 +14,21 @@ export interface StarterSiteIdentitySettings {
 
 const DEFAULT_SITE_TITLE = "My Site";
 const DEFAULT_SITE_TAGLINE = "Built with EmDash";
+export const FBBL_SITE_TITLE = "Food Biochemistry and Bioinformatics Laboratory";
+
+const fbblLogo = {
+	url: "/images/fbbl/fbbl-logo.webp",
+	alt: FBBL_SITE_TITLE,
+};
 
 export function resolveStarterSiteIdentity(settings?: StarterSiteIdentitySettings) {
+	const siteTitle = settings?.title ?? DEFAULT_SITE_TITLE;
+	const isFbbl = siteTitle === FBBL_SITE_TITLE;
+
 	return {
-		siteTitle: settings?.title ?? DEFAULT_SITE_TITLE,
+		siteTitle,
 		siteTagline: settings?.tagline ?? DEFAULT_SITE_TAGLINE,
-		siteLogo: settings?.logo?.url ? settings.logo : null,
+		siteLogo: settings?.logo?.url ? settings.logo : isFbbl ? fbblLogo : null,
+		fallbackFavicon: isFbbl && !settings?.favicon?.url ? "/images/fbbl/fbbl-favicon.png" : null,
 	};
 }

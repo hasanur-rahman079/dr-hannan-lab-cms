@@ -1,0 +1,111 @@
+---
+import Icon from "../components/Icon.astro";
+import { getEmDashCollection, getSiteSettingsWithCacheHint } from "emdash";
+import { createPublicPageContext } from "emdash/page";
+import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "emdash/ui";
+import { FBBL_SITE_TITLE, resolveStarterSiteIdentity } from "../utils/site-identity";
+import "../styles/typography.css";
+import "../styles/lab-site.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+}
+
+const { title, description, image } = Astro.props;
+const [settings, profiles] = await Promise.all([
+  getSiteSettingsWithCacheHint(),
+  getEmDashCollection("professor_profiles", { status: "published", limit: 1 }),
+]);
+if (Astro.cache?.enabled) {
+  Astro.cache.set(settings.cacheHint);
+  Astro.cache.set(profiles.cacheHint);
+}
+
+const { siteTitle, siteLogo, fallbackFavicon } = resolveStarterSiteIdentity(settings.data);
+const labName = siteTitle === "My Site" ? FBBL_SITE_TITLE : siteTitle;
+const brand = labName === FBBL_SITE_TITLE ? "FBBL" : labName;
+const pageTitle = title ? `${title} — ${labName}` : labName;
+const profile = profiles.entries[0]?.data;
+const hasContact = Boolean(profile?.professional_email || profile?.institution_url || profile?.institution);
+const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
+const nav = [
+  { label: "Research", href: "/research" },
+  { label: "Publications", href: "/publications" },
+  { label: "People", href: "/people" },
+  { label: "News", href: "/news" },
+  { label: "Alumni", href: "/alumni" },
+  { label: "Collaborators", href: "/collaborators" },
+];
+
+const page = createPublicPageContext({
+  Astro,
+  kind: "custom",
+  pageType: "website",
+  title: pageTitle,
+  pageTitle: title ?? labName,
+  description,
+  image,
+  siteName: labName,
+});
+---
+
+<!doctype html>
+<html lang="en" class="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#102f28" />
+    <title>{pageTitle}</title>
+    <EmDashHead page={page} />
+    {fallbackFavicon && <link rel="icon" type="image/png" sizes="32x32" href={fallbackFavicon} />}
+  </head>
+  <body id="top">
+    <a class="skip-link" href="#main-heading">Skip to content</a>
+    <EmDashBodyStart page={page} />
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="wordmark" href="/" aria-label={brand + " home"} aria-current={currentPath === "/" ? "page" : undefined}>
+          {siteLogo ? (
+            <img class="site-logo" src={siteLogo.url} alt="" />
+          ) : (
+            <span class="lab-mark" aria-hidden="true"><span></span></span>
+          )}
+          <span>{brand}</span>
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+          <ul>
+            {nav.map(({ label, href }) => (
+              <li><a href={href} aria-current={currentPath === href ? "page" : undefined}>{label}</a></li>
+            ))}
+            {hasContact && <li><a class="nav-contact" href={currentPath === "/" ? "#contact" : "/#contact"}>Contact <Icon name="next" /></a></li>}
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      {title && (
+        <header class="page-intro">
+          <div class="wrap page-intro-inner">
+            <div>
+              <h1 id="main-heading" tabindex="-1">{title}</h1>
+              {description && <p>{description}</p>}
+            </div>
+            {Astro.slots.has("intro-action") && <div class="page-intro-action"><slot name="intro-action" /></div>}
+          </div>
+        </header>
+      )}
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-inner">
+        <p>{labName}</p>
+        <a href="#top">Back to top <Icon name="back-to-top" /></a>
+      </div>
+    </footer>
+    <EmDashBodyEnd page={page} />
+  </body>
+</html>

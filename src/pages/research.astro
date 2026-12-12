@@ -1,0 +1,76 @@
+---
+import Icon from "../components/Icon.astro";
+import { getEmDashCollection } from "emdash";
+import ResearchCards from "../components/ResearchCards.astro";
+import LabLayout from "../layouts/LabLayout.astro";
+import { inDisplayOrder, projectMetadata } from "../utils/lab-content";
+
+const [areas, projects] = await Promise.all([
+  getEmDashCollection("research_areas", { status: "published" }),
+  getEmDashCollection("research_projects", {
+    status: "published",
+    orderBy: { start_year: "desc", title: "asc" },
+  }),
+]);
+
+if (Astro.cache?.enabled) {
+  Astro.cache.set(areas.cacheHint);
+  Astro.cache.set(projects.cacheHint);
+}
+
+const themes = inDisplayOrder(areas.entries);
+const featured = themes.slice(0, 3);
+const related = themes.slice(3);
+---
+
+<LabLayout title="Research" description="Research themes, selected projects, and related areas of interest.">
+  <div class="wrap section page-content">
+    {featured.length > 0 && (
+      <section aria-labelledby="themes-heading">
+        <div class="section-heading"><h2 id="themes-heading">Research areas</h2></div>
+        <ResearchCards areas={featured} />
+      </section>
+    )}
+
+    {projects.entries.length > 0 && (
+      <section aria-labelledby="projects-heading">
+        <div class="section-heading"><h2 id="projects-heading">Research projects</h2></div>
+        <ul class="project-grid">
+          {projects.entries.map(({ data }) => {
+            const metadata = projectMetadata(data);
+            return (
+              <li>
+                <article class="text-card">
+                  {metadata && <p class="record-meta">{metadata}</p>}
+                  <h3>{data.title}</h3>
+                  {data.summary && <p class="entry-description">{data.summary}</p>}
+                  {data.project_url && (
+                    <a class="line-link" href={data.project_url} aria-label={`Project source for ${data.title}`}>Project source <Icon name="external" /></a>
+                  )}
+                </article>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )}
+
+    {related.length > 0 && (
+      <section aria-labelledby="related-heading">
+        <div class="section-heading"><h2 id="related-heading">Related research interests</h2></div>
+        <ul class="topics">
+          {related.map(({ data }) => (
+            <li><h3>{data.title}</h3>{data.summary && <p class="entry-description">{data.summary}</p>}</li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {featured.length === 0 && projects.entries.length === 0 && (
+      <div class="empty-state">
+        <h2>Research details are forthcoming</h2>
+        <a class="line-link" href="/publications">Browse publications <Icon name="next" /></a>
+      </div>
+    )}
+  </div>
+</LabLayout>

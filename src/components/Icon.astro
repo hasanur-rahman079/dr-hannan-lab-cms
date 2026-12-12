@@ -1,0 +1,24 @@
+---
+import { LuArrowRight, LuArrowUp, LuArrowUpRight, LuChevronDown, LuGlobe, LuMail, LuUserRound } from "react-icons/lu";
+import { SiGooglescholar, SiOrcid } from "react-icons/si";
+
+const icons = {
+  next: LuArrowRight,
+  "back-to-top": LuArrowUp,
+  external: LuArrowUpRight,
+  disclosure: LuChevronDown,
+  website: LuGlobe,
+  email: LuMail,
+  profile: LuUserRound,
+  scholar: SiGooglescholar,
+  orcid: SiOrcid,
+};
+
+interface Props {
+  name: keyof typeof icons;
+}
+
+const Glyph = icons[Astro.props.name];
+---
+
+<Glyph className="site-icon" aria-hidden="true" focusable="false" />

@@ -1,0 +1,71 @@
+---
+import Icon from "../components/Icon.astro";
+import { getEmDashCollection } from "emdash";
+import { Image } from "emdash/ui";
+import DirectoryCard from "../components/DirectoryCard.astro";
+import LabLayout from "../layouts/LabLayout.astro";
+import { inDisplayOrder } from "../utils/lab-content";
+
+const [profiles, members] = await Promise.all([
+  getEmDashCollection("professor_profiles", { status: "published", limit: 1 }),
+  getEmDashCollection("lab_members", { status: "published" }),
+]);
+if (Astro.cache?.enabled) {
+  Astro.cache.set(profiles.cacheHint);
+  Astro.cache.set(members.cacheHint);
+}
+
+const profile = profiles.entries[0]?.data;
+const education = profile?.education?.split("\n").map((qualification) => qualification.trim()).filter(Boolean) ?? [];
+const team = inDisplayOrder(members.entries);
+---
+
+<LabLayout title="People" description="The principal investigator and current members of the laboratory.">
+  <div class="wrap section page-content">
+    {profile && (
+      <section aria-labelledby="investigator-heading">
+        <div class="section-heading"><h2 id="investigator-heading">Principal investigator</h2></div>
+        <article class="lead-profile">
+          {profile.portrait && (
+            <Image image={profile.portrait} placeholder={false} />
+          )}
+          <div class="lead-profile-copy">
+            <div>
+              <h3>{profile.name}</h3>
+              {(profile.department || profile.institution) && <p class="profile-affiliation">{[profile.department, profile.institution].filter(Boolean).join(" · ")}</p>}
+              {profile.biography && <p class="entry-description">{profile.biography}</p>}
+              {(profile.homepage_url || profile.scholar_url || profile.orcid_url || profile.professional_email) && (
+                <div class="entry-actions">
+                  {profile.homepage_url && <a class="line-link" href={profile.homepage_url}><Icon name="profile" /> Academic profile</a>}
+                  {profile.scholar_url && <a class="line-link" href={profile.scholar_url}><Icon name="scholar" /> Google Scholar</a>}
+                  {profile.orcid_url && <a class="line-link" href={profile.orcid_url}><Icon name="orcid" /> ORCID</a>}
+                  {profile.professional_email && <a class="line-link" href={`mailto:${profile.professional_email}`}><Icon name="email" /> Email</a>}
+                </div>
+              )}
+            </div>
+            {education.length > 0 && (
+              <div class="education">
+                <h4>Education</h4>
+                <ul>{education.map((qualification) => <li>{qualification}</li>)}</ul>
+              </div>
+            )}
+          </div>
+        </article>
+      </section>
+    )}
+
+    <section aria-labelledby="team-heading">
+      <div class="section-heading">
+        <h2 id="team-heading">Lab members</h2>
+        <a class="line-link" href="/alumni">Alumni <Icon name="next" /></a>
+      </div>
+      {team.length > 0 ? (
+        <ul class="directory-grid">
+          {team.map(({ data }) => (
+            <li><DirectoryCard name={data.name} image={data.portrait} role={data.role} summary={data.bio} link={data.profile_url} email={data.email} /></li>
+          ))}
+        </ul>
+      ) : <p class="entry-description">No lab member profiles are listed yet.</p>}
+    </section>
+  </div>
+</LabLayout>

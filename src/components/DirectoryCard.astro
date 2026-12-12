@@ -1,0 +1,35 @@
+---
+import Icon from "./Icon.astro";
+import type { ImageValue } from "emdash";
+import { Image } from "emdash/ui";
+
+interface Props {
+  name: string;
+  image?: ImageValue;
+  role?: string;
+  affiliation?: string;
+  summary?: string;
+  link?: string;
+  linkLabel?: string;
+  email?: string;
+  organization?: boolean;
+}
+
+const { name, image, role, affiliation, summary, link, linkLabel = "View profile", email, organization } = Astro.props;
+---
+
+<article class:list={["directory-card", { "directory-card--organization": organization }]}>
+  {image && <Image image={image} placeholder={false} />}
+  <div class="directory-card-copy">
+    <h3>{name}</h3>
+    {role && <p class="directory-role">{role}</p>}
+    {affiliation && <p>{affiliation}</p>}
+    {summary && <p class="directory-summary">{summary}</p>}
+    {(link || email) && (
+      <div class="entry-actions">
+        {link && <a class="line-link" href={link} aria-label={`${linkLabel} for ${name}`}>{linkLabel} <Icon name="external" /></a>}
+        {email && <a class="line-link" href={`mailto:${email}`} aria-label={`Email ${name}`}><Icon name="email" /> Email</a>}
+      </div>
+    )}
+  </div>
+</article>

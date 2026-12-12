@@ -1,0 +1,43 @@
+---
+import Icon from "../components/Icon.astro";
+import { getEmDashCollection } from "emdash";
+import DirectoryCard from "../components/DirectoryCard.astro";
+import LabLayout from "../layouts/LabLayout.astro";
+import { inDisplayOrder } from "../utils/lab-content";
+
+const result = await getEmDashCollection("lab_alumni", {
+  status: "published",
+  orderBy: { completion_year: "desc", name: "asc" },
+});
+if (Astro.cache?.enabled) Astro.cache.set(result.cacheHint);
+const alumni = inDisplayOrder(result.entries);
+---
+
+<LabLayout title="Alumni" description="Former students and researchers of the laboratory.">
+  <div class="wrap section page-content">
+    {alumni.length > 0 ? (
+      <section aria-labelledby="alumni-heading">
+        <div class="section-heading"><h2 id="alumni-heading">Alumni directory</h2></div>
+        <ul class="directory-grid">
+          {alumni.map(({ data }) => (
+            <li>
+              <DirectoryCard
+                name={data.name}
+                image={data.portrait}
+                role={[data.lab_role, data.completion_year].filter(Boolean).join(" · ")}
+                affiliation={[data.current_position, data.institution].filter(Boolean).join(" · ")}
+                summary={data.bio}
+                link={data.profile_url}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : (
+      <div class="empty-state">
+        <h2>No alumni profiles are listed yet</h2>
+        <a class="line-link" href="/people">View current lab members <Icon name="next" /></a>
+      </div>
+    )}
+  </div>
+</LabLayout>

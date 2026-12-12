@@ -1,0 +1,71 @@
+---
+import Icon from "../components/Icon.astro";
+import { getEmDashCollection } from "emdash";
+import LabLayout from "../layouts/LabLayout.astro";
+
+const [publications, profiles] = await Promise.all([
+  getEmDashCollection("publications", {
+    status: "published",
+    orderBy: { publication_year: "desc", title: "asc" },
+  }),
+  getEmDashCollection("professor_profiles", { status: "published", limit: 1 }),
+]);
+if (Astro.cache?.enabled) {
+  Astro.cache.set(publications.cacheHint);
+  Astro.cache.set(profiles.cacheHint);
+}
+
+const scholarUrl = profiles.entries[0]?.data.scholar_url;
+const byYear = new Map<string, typeof publications.entries>();
+for (const entry of publications.entries) {
+  const year = entry.data.publication_year ? String(entry.data.publication_year) : "undated";
+  const group = byYear.get(year);
+  if (group) group.push(entry);
+  else byYear.set(year, [entry]);
+}
+---
+
+<LabLayout title="Publications" description="Selected papers and reviews, organized by year.">
+  {scholarUrl && (
+    <a slot="intro-action" class="button button-light" href={scholarUrl}><Icon name="scholar" /> View Google Scholar</a>
+  )}
+
+  <div class="wrap section bibliography">
+    {byYear.size > 1 && (
+      <nav class="year-nav" aria-label="Publication years">
+        <p>Jump to year</p>
+        <ul>
+          {[...byYear.keys()].map((year) => <li><a href={`#year-${year}`}>{year === "undated" ? "Undated" : year}</a></li>)}
+        </ul>
+      </nav>
+    )}
+
+    {byYear.size > 0 ? (
+      [...byYear].map(([year, entries]) => (
+        <section class="publication-year" aria-labelledby={`year-${year}`}>
+          <h2 id={`year-${year}`}>{year === "undated" ? "Undated" : year}</h2>
+          <ul class="citation-list">
+            {entries.map(({ data }) => {
+              const href = data.doi_url || data.scholar_url;
+              return (
+                <li>
+                  <article>
+                    {data.journal && <p class="record-meta">{data.journal}</p>}
+                    <h3>{href ? <a href={href}>{data.title} <Icon name={data.doi_url ? "external" : "scholar"} /></a> : data.title}</h3>
+                    {data.authors && <p class="entry-description">{data.authors}</p>}
+                    {data.abstract && <details class="publication-abstract"><summary class="disclosure-summary"><Icon name="disclosure" /> Abstract</summary><p class="entry-description">{data.abstract}</p></details>}
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))
+    ) : (
+      <div class="empty-state">
+        <h2>No publications listed yet</h2>
+        {scholarUrl && <p>For a bibliography, see the Google Scholar profile linked above.</p>}
+      </div>
+    )}
+  </div>
+</LabLayout>

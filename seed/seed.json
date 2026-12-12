@@ -7,8 +7,8 @@
     "author": "EmDash"
   },
   "settings": {
-    "title": "My Site",
-    "tagline": "Built with EmDash"
+    "title": "Food Biochemistry and Bioinformatics Laboratory",
+    "tagline": "We study the chemistry of food and natural compounds, combining laboratory experiments with computational analysis to understand how these compounds work."
   },
   "collections": [
     {
@@ -123,6 +123,11 @@
           "type": "url"
         },
         {
+          "slug": "orcid_url",
+          "label": "ORCID profile",
+          "type": "url"
+        },
+        {
           "slug": "biography",
           "label": "Biography",
           "type": "text"
@@ -130,6 +135,16 @@
         {
           "slug": "research_interests",
           "label": "Research interests",
+          "type": "text"
+        },
+        {
+          "slug": "portrait",
+          "label": "Portrait",
+          "type": "image"
+        },
+        {
+          "slug": "education",
+          "label": "Education (one qualification per line)",
           "type": "text"
         }
       ],
@@ -154,6 +169,11 @@
           "slug": "display_order",
           "label": "Display order",
           "type": "integer"
+        },
+        {
+          "slug": "image",
+          "label": "Research image",
+          "type": "image"
         }
       ],
       "label": "Research Areas"
@@ -273,6 +293,11 @@
           "slug": "display_order",
           "label": "Display order",
           "type": "integer"
+        },
+        {
+          "slug": "portrait",
+          "label": "Portrait",
+          "type": "image"
         }
       ],
       "label": "Lab Members"
@@ -301,9 +326,111 @@
           "slug": "link_url",
           "label": "Related link",
           "type": "url"
+        },
+        {
+          "slug": "featured_image",
+          "label": "Featured image",
+          "type": "image"
         }
       ],
       "label": "Lab News"
+    },
+    {
+      "slug": "lab_alumni",
+      "label": "Lab Alumni",
+      "labelSingular": "Alumni profile",
+      "titleField": "name",
+      "routable": false,
+      "fields": [
+        {
+          "slug": "name",
+          "label": "Full name",
+          "type": "string",
+          "required": true,
+          "searchable": true
+        },
+        {
+          "slug": "lab_role",
+          "label": "Role or degree in the lab",
+          "type": "string"
+        },
+        {
+          "slug": "completion_year",
+          "label": "Completion year",
+          "type": "integer"
+        },
+        {
+          "slug": "current_position",
+          "label": "Current position",
+          "type": "string"
+        },
+        {
+          "slug": "institution",
+          "label": "Current institution",
+          "type": "string"
+        },
+        {
+          "slug": "bio",
+          "label": "Short biography",
+          "type": "text"
+        },
+        {
+          "slug": "profile_url",
+          "label": "Profile link",
+          "type": "url"
+        },
+        {
+          "slug": "portrait",
+          "label": "Portrait",
+          "type": "image"
+        },
+        {
+          "slug": "display_order",
+          "label": "Display order",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "slug": "lab_collaborators",
+      "label": "Lab Collaborators",
+      "labelSingular": "Collaborator",
+      "titleField": "name",
+      "routable": false,
+      "fields": [
+        {
+          "slug": "name",
+          "label": "Person, group, or organization",
+          "type": "string",
+          "required": true,
+          "searchable": true
+        },
+        {
+          "slug": "affiliation",
+          "label": "Affiliation",
+          "type": "string"
+        },
+        {
+          "slug": "summary",
+          "label": "About the collaboration",
+          "type": "text"
+        },
+        {
+          "slug": "website_url",
+          "label": "Website or profile",
+          "type": "url"
+        },
+        {
+          "slug": "logo",
+          "label": "Logo or photo",
+          "type": "image"
+        },
+        {
+          "slug": "display_order",
+          "label": "Display order",
+          "type": "integer"
+        }
+      ]
     }
   ],
   "taxonomies": [
@@ -490,18 +617,54 @@
           "department": "Department of Biochemistry and Molecular Biology",
           "institution": "Bangladesh Agricultural University",
           "scholar_url": "https://scholar.google.com/citations?hl=en&user=-hsEFR0AAAAJ",
-          "research_interests": "Natural Product Research; Phytomedicine; Network Biology; Marine Biotechnology; Lifestyle diseases"
+          "orcid_url": "https://orcid.org/0000-0001-6640-4495",
+          "research_interests": "Natural Product Research; Phytomedicine; Network Biology; Marine Biotechnology; Lifestyle diseases",
+          "institution_url": "https://bau.edu.bd/",
+          "professional_email": "hannanbmb@bau.edu.bd",
+          "homepage_url": "https://bmb.bau.edu.bd/profile/BMB1010",
+          "biography": "Dr. Hannan studies bioactive compounds from plants and marine sources. His research uses biochemistry and computational biology to investigate their molecular effects.",
+          "education": "PhD in Biotechnology, Pukyong National University (2013)\nMS in Biochemistry, Bangladesh Agricultural University (2007)\nDoctor of Veterinary Medicine, Bangladesh Agricultural University (2004)"
         }
       }
     ],
     "research_areas": [
+      {
+        "id": "food-biochemistry",
+        "slug": "food-biochemistry",
+        "status": "published",
+        "data": {
+          "title": "Food Biochemistry",
+          "summary": "We study the nutrients and other compounds in foods and how they affect food properties and nutritional value.",
+          "display_order": 1
+        }
+      },
+      {
+        "id": "bioactive-discovery",
+        "slug": "bioactive-discovery",
+        "status": "published",
+        "data": {
+          "title": "Bioactive Discovery",
+          "summary": "We investigate biologically active compounds from plants and marine sources, including their chemical properties and effects.",
+          "display_order": 2
+        }
+      },
+      {
+        "id": "bioinformatics",
+        "slug": "bioinformatics",
+        "status": "published",
+        "data": {
+          "title": "Bioinformatics",
+          "summary": "We use computational models and network analysis to study how compounds interact with proteins and biological pathways.",
+          "display_order": 3
+        }
+      },
       {
         "id": "research-1",
         "slug": "research-1",
         "status": "published",
         "data": {
           "title": "Natural Product Research",
-          "display_order": 1
+          "display_order": 4
         }
       },
       {
@@ -510,7 +673,7 @@
         "status": "published",
         "data": {
           "title": "Phytomedicine",
-          "display_order": 2
+          "display_order": 5
         }
       },
       {
@@ -519,7 +682,7 @@
         "status": "published",
         "data": {
           "title": "Network Biology",
-          "display_order": 3
+          "display_order": 6
         }
       },
       {
@@ -528,7 +691,7 @@
         "status": "published",
         "data": {
           "title": "Marine Biotechnology",
-          "display_order": 4
+          "display_order": 7
         }
       },
       {
@@ -537,13 +700,143 @@
         "status": "published",
         "data": {
           "title": "Lifestyle diseases",
-          "display_order": 5
+          "display_order": 8
         }
       }
     ],
-    "publications": [],
-    "research_projects": [],
+    "publications": [
+      {
+        "id": "gracilaria-phycobiliprotein-hydrolysates",
+        "slug": "gracilaria-phycobiliprotein-hydrolysates",
+        "status": "published",
+        "data": {
+          "title": "Antioxidant and Anti-Inflammatory Activities of Enzymatic Hydrolysates From Gracilaria tenuistipitata Phycobiliproteins",
+          "authors": "Arman Mahmud Khan, Md. Masudur Rahman Munna, Tanvir Zaman Shoyshob, Md. Rezwanul Haque, Md. Abdul Hannan",
+          "journal": "Journal of Food Biochemistry",
+          "publication_year": 2026,
+          "doi_url": "https://doi.org/10.1155/jfbc/9116317"
+        }
+      },
+      {
+        "id": "mangiferin-against-respiratory-diseases",
+        "slug": "mangiferin-against-respiratory-diseases",
+        "status": "published",
+        "data": {
+          "title": "Mangiferin Against Respiratory Diseases: Pharmacological Targets and Prospects",
+          "authors": "Kazi Ahsan Ahmed, Nusrat Afrin, Popy Ghosh, Irin Amin Heya, Sajidur Rahman Akash, Akhi Moni, Mohammad Nazrul Islam, Md. Golzar Hossain, Alessandra Sinopoli, Md Abdul Hannan, Md Jamal Uddin",
+          "journal": "Pharmacology Research & Perspectives",
+          "publication_year": 2025,
+          "doi_url": "https://doi.org/10.1002/prp2.70163"
+        }
+      },
+      {
+        "id": "macroalgae-nutritional-value",
+        "slug": "macroalgae-nutritional-value",
+        "status": "published",
+        "data": {
+          "title": "Nutritional Value, Phytochemical Profile, Antioxidant Property and Agar Yielding Potential of Macroalgae from Coasts of Cox’s Bazar and St. Martin’s Island of Bangladesh",
+          "authors": "Md. Tahmeed Hossain, Abdullah Al Mamun Sohag, Md. Nazmul Haque, Md. Tahjib-Ul-Arif, Raju Dash, Muhammad Tanvir Hossain Chowdhury, Md. Afzal Hossain, Il Soo Moon, Md. Abdul Hannan",
+          "journal": "Journal of Aquatic Food Product Technology",
+          "publication_year": 2021,
+          "doi_url": "https://doi.org/10.1080/10498850.2020.1869876"
+        }
+      },
+      {
+        "id": "neuroprotective-marine-algae",
+        "slug": "neuroprotective-marine-algae",
+        "status": "published",
+        "data": {
+          "title": "Neuroprotective Potentials of Marine Algae and Their Bioactive Metabolites: Pharmacological Insights and Therapeutic Advances",
+          "authors": "Md. Abdul Hannan, Raju Dash, Md. Nazmul Haque, Md. Mohibbullah, Abdullah Al Mamun Sohag, Md. Ataur Rahman, Md Jamal Uddin, Mahboob Alam, Il Soo Moon",
+          "journal": "Marine Drugs",
+          "publication_year": 2020,
+          "doi_url": "https://doi.org/10.3390/md18070347"
+        }
+      }
+    ],
+    "research_projects": [
+      {
+        "id": "seaweed-based-crop-resilience",
+        "slug": "seaweed-based-crop-resilience",
+        "status": "published",
+        "data": {
+          "title": "Seaweed-based biostimulants for crop resilience",
+          "summary": "A Bangladesh Agricultural University team that includes Professors Shayla Sharmin and Abdul Hannan is studying whether seaweed extracts can help wheat withstand environmental stress.",
+          "project_url": "https://www.bssnews.net/news/349259"
+        }
+      },
+      {
+        "id": "synedrella-phytochemical-profiling",
+        "slug": "synedrella-phytochemical-profiling",
+        "status": "published",
+        "data": {
+          "title": "Phytochemical profiling of Synedrella nodiflora",
+          "summary": "The Ministry of Science and Technology selected this project to investigate the plant’s compounds and pharmacological properties. The project list names Abdul Hannan as principal investigator and Tahmina Akter as associate investigator.",
+          "project_status": "Ministry selection · 2025–26",
+          "project_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-most/2024/12/c177b6dd5c6e4128b3bc460ed6308691.pdf#page=7"
+        }
+      },
+      {
+        "id": "pharmacological-properties-of-jute-leaves",
+        "slug": "pharmacological-properties-of-jute-leaves",
+        "status": "published",
+        "data": {
+          "title": "Pharmacological properties of jute leaves",
+          "summary": "A project selected by the Ministry of Science and Technology to study the pharmacological properties of jute (Corchorus olitorius) leaves. Abdul Hannan and Tahmina Akter are listed as the principal and associate investigators.",
+          "project_status": "Ministry selection · 2024–25",
+          "project_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-most/2024/12/e38164d1bd364727b3ecb05c9f4dcd9a.pdf#page=7"
+        }
+      }
+    ],
     "lab_members": [],
-    "lab_news": []
+    "lab_news": [
+      {
+        "id": "hannan-in-2026-citation-list",
+        "slug": "hannan-in-2026-citation-list",
+        "status": "published",
+        "data": {
+          "title": "BSS reports Professor Hannan’s inclusion in 2026 citation list",
+          "summary": "Bangladesh Sangbad Sangstha named Professor Hannan among 16 Bangladesh Agricultural University researchers included in an international list based on citation impact in 2025.",
+          "published_on": "2026-10-08",
+          "link_url": "https://www.bssnews.net/news/432624"
+        }
+      },
+      {
+        "id": "bau-seaweed-research-workshop",
+        "slug": "bau-seaweed-research-workshop",
+        "status": "published",
+        "data": {
+          "title": "BAU workshop highlights seaweed research for crop resilience",
+          "summary": "A January workshop at Bangladesh Agricultural University presented research on seaweed-based biostimulants. Professor Hannan is part of the team studying their use on wheat.",
+          "published_on": "2026-01-08",
+          "link_url": "https://www.bssnews.net/news/349259"
+        }
+      }
+    ],
+    "lab_alumni": [],
+    "lab_collaborators": [
+      {
+        "id": "shayla-sharmin",
+        "slug": "shayla-sharmin",
+        "status": "published",
+        "data": {
+          "name": "Prof. Dr. Shayla Sharmin",
+          "affiliation": "Bangladesh Agricultural University",
+          "summary": "Research team member on the BAU project studying seaweed-based biostimulants for crop resilience.",
+          "website_url": "https://www.bssnews.net/news/349259"
+        }
+      },
+      {
+        "id": "tahmina-akter",
+        "slug": "tahmina-akter",
+        "status": "published",
+        "data": {
+          "name": "Dr. Tahmina Akter",
+          "affiliation": "Department of Biochemistry and Molecular Biology, Bangladesh Agricultural University",
+          "summary": "Associate investigator on the ministry-listed projects on Synedrella nodiflora and jute leaves.",
+          "website_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-most/2024/12/c177b6dd5c6e4128b3bc460ed6308691.pdf#page=7"
+        }
+      }
+    ]
   }
 }

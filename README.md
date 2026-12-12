@@ -12,14 +12,14 @@ An academic profile and laboratory website built with Astro and EmDash. This is 
 ## Requirements
 
 - Node.js 22.23.4 or newer. The current build was verified with Node.js 22.23.5.
-- npm
+- pnpm
 - Git
 
 ## Run locally
 
 1. Install dependencies:
 
-       npm ci
+       pnpm install --frozen-lockfile
 
 2. Create a local environment file:
 
@@ -30,17 +30,17 @@ An academic profile and laboratory website built with Astro and EmDash. This is 
 
 4. Start the development server:
 
-       npm run dev
+       pnpm dev
 
 Astro prints the local URL in the terminal. Open the EmDash admin interface from the site’s generated admin route to edit content.
 
 ## Commands
 
-- npm run dev — start the Astro development server.
-- npm run typecheck — run Astro’s type checks.
-- npm run build — build the server-rendered site.
-- npm run preview — preview the build locally.
-- npm start — run the standalone Node.js server after building.
+- `pnpm dev` starts the Astro development server.
+- `pnpm typecheck` runs Astro’s type checks.
+- `pnpm build` builds the server-rendered site.
+- `pnpm preview` previews the build locally.
+- `pnpm start` runs the standalone Node.js server after building.
 
 ## CMS content
 
@@ -52,10 +52,12 @@ The EmDash seed file defines these collections:
 - Research Projects
 - Lab Members
 - Lab News
+- Lab Alumni
+- Lab Collaborators
 
-EmDash Starter’s Pages and Posts collections are also available. The Hanan profile and research-area entries seed the first site; publications, projects, team members, and news should be added after their details are verified.
+The FBBL seed includes branding, Professor Hannan’s profile, research areas, projects, selected publications, news, and collaborators. Edit the lab name and introduction in EmDash Site Settings using the title and tagline fields. The first three Research Areas by display order appear as cards. The public directory pages display published entries from their corresponding collections. Use Lab Members for current members and Lab Alumni for former members.
 
-The homepage reads the professor profile and research areas from EmDash. It links to the supplied Scholar page for publications and citation information.
+For an existing database, run `pnpm exec emdash seed seed/seed.json --no-content` to add the directory collections while preserving existing content and schema definitions. For the optional fields on existing collections, add `portrait` (Image), `education` (Text), and `orcid_url` (URL) to Professor Profiles, `portrait` (Image) to Lab Members, `image` (Image) to Research Areas, and `featured_image` (Image) to Lab News if these fields are absent.
 
 ## Reuse for other professors
 
