@@ -6,7 +6,7 @@ import {
 } from "emdash";
 import ResearchCards from "../components/ResearchCards.astro";
 import LabLayout from "../layouts/LabLayout.astro";
-import { inDisplayOrder, newsDate, projectMetadata, researchDetailHref } from "../utils/lab-content";
+import { inDisplayOrder, newsDate, newsDetailHref, projectMetadata, researchDetailHref } from "../utils/lab-content";
 import { FBBL_SITE_TITLE, resolveStarterSiteIdentity } from "../utils/site-identity";
 import "../styles/lab-home.css";
 
@@ -50,7 +50,7 @@ const imageDir = "/images/fbbl";
 const featuredAreas = inDisplayOrder(areas.entries).slice(0, 3);
 const team = inDisplayOrder(members.entries);
 const updates = news.entries
-  .map(({ data }) => ({ data, ...newsDate(data) }))
+  .map(({ data }) => ({ data, href: newsDetailHref(data.slug), ...newsDate(data) }))
   .toSorted((a, b) => b.timestamp - a.timestamp);
 ---
 
@@ -178,10 +178,10 @@ const updates = news.entries
         <a class="line-link" href="/news">All news <Icon name="next" /></a>
       </div>
       <ul class="record-list">
-        {updates.map(({ data, dateLabel, dateTime }) => (
+        {updates.map(({ data, href, dateLabel, dateTime }) => (
           <li>
             <p class="record-meta">{dateTime ? <time datetime={dateTime}>{dateLabel}</time> : dateLabel}</p>
-            <h3>{data.link_url ? <a href={data.link_url}>{data.title} <Icon name="external" /></a> : data.title}</h3>
+            <h3>{href ? <a href={href}>{data.title} <Icon name="next" /></a> : data.title}</h3>
             {data.summary && <p>{data.summary}</p>}
           </li>
         ))}

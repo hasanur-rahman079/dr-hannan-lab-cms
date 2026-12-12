@@ -8,6 +8,10 @@ export function researchDetailHref(kind: "areas" | "projects", slug: string | nu
 	return slug ? `/research/${kind}/${encodeURIComponent(slug)}` : undefined;
 }
 
+export function newsDetailHref(slug: string | null) {
+	return slug ? `/news/${encodeURIComponent(slug)}` : undefined;
+}
+
 export function projectMetadata(project: {
 	project_status?: string;
 	start_year?: number;

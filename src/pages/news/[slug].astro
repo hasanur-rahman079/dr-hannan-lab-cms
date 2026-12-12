@@ -1,0 +1,32 @@
+---
+import { decodeSlug, getEmDashEntry } from "emdash";
+import { Image, PortableText } from "emdash/ui";
+import Icon from "../../components/Icon.astro";
+import LabLayout from "../../layouts/LabLayout.astro";
+import { newsDate } from "../../utils/lab-content";
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite("/404");
+
+const { entry, error, cacheHint } = await getEmDashEntry("lab_news", slug);
+if (error) throw error;
+if (!entry) return Astro.rewrite("/404");
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+const { data } = entry;
+const { dateLabel, dateTime } = newsDate(data);
+---
+
+<LabLayout
+  title={data.title}
+  description={data.summary}
+  content={{ collection: "lab_news", id: data.id, slug }}
+>
+  <article class="wrap section article-detail" aria-labelledby="main-heading">
+    <a class="line-link article-back" href="/news"><Icon name="back" /> Lab news</a>
+    <p class="record-meta">{dateTime ? <time datetime={dateTime}>{dateLabel}</time> : dateLabel}</p>
+    {data.featured_image && <Image image={data.featured_image} priority placeholder={false} />}
+    {data.content?.length ? <div class="article-prose"><PortableText value={data.content} /></div> : null}
+    {data.link_url && <a class="line-link" href={data.link_url}>Related link <Icon name="external" /></a>}
+  </article>
+</LabLayout>

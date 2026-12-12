@@ -454,40 +454,40 @@ details[open] > .disclosure-summary > .site-icon {
   overflow-wrap: anywhere;
 }
 
-.research-detail {
+.article-detail {
   max-inline-size: 70ch;
   overflow-wrap: anywhere;
 }
 
-.research-detail .research-back {
+.article-detail .article-back {
   margin-block: 0 1rem;
 }
 
-.research-detail > img {
+.article-detail > img {
   inline-size: 100%;
   block-size: auto;
   border-radius: .35rem;
 }
 
-.research-prose {
+.article-prose {
   margin-block-start: 1.25rem;
 }
 
-.research-prose > * + * {
+.article-prose > * + * {
   margin-block-start: 1em;
 }
 
-.research-prose :is(h2, h3, h4) {
+.article-prose :is(h2, h3, h4) {
   margin-block-start: 1.25em;
 }
 
-.research-prose blockquote {
+.article-prose blockquote {
   margin-inline: 0;
   padding-inline-start: 1em;
   border-inline-start: 2px solid var(--line);
 }
 
-.research-prose pre {
+.article-prose pre {
   overflow-x: auto;
 }
 

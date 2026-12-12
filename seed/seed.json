@@ -326,6 +326,8 @@
     },
     {
       "slug": "lab_news",
+      "urlPattern": "/news/{slug}",
+      "supports": ["drafts", "revisions", "preview"],
       "fields": [
         {
           "slug": "title",
@@ -338,6 +340,11 @@
           "slug": "summary",
           "label": "Summary",
           "type": "text"
+        },
+        {
+          "slug": "content",
+          "label": "Article body",
+          "type": "portableText"
         },
         {
           "slug": "published_on",

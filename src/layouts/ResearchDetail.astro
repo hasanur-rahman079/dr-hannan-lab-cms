@@ -19,13 +19,13 @@ const backHref = isArea ? "/research#research-areas" : "/research#research-proje
 ---
 
 <LabLayout title={title} description={summary} content={content}>
-  <article class="wrap section research-detail" aria-labelledby="main-heading">
-    <a class="line-link research-back" href={backHref}>
+  <article class="wrap section article-detail" aria-labelledby="main-heading">
+    <a class="line-link article-back" href={backHref}>
       <Icon name="back" /> {isArea ? "Research areas" : "Research projects"}
     </a>
     {metadata && <p class="record-meta">{metadata}</p>}
     <slot />
-    {details?.length ? <div class="research-prose"><PortableText value={details} /></div> : null}
+    {details?.length ? <div class="article-prose"><PortableText value={details} /></div> : null}
     {sourceUrl && <a class="line-link" href={sourceUrl}>Project source <Icon name="external" /></a>}
   </article>
 </LabLayout>

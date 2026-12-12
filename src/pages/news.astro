@@ -3,13 +3,13 @@ import Icon from "../components/Icon.astro";
 import { getEmDashCollection } from "emdash";
 import { Image } from "emdash/ui";
 import LabLayout from "../layouts/LabLayout.astro";
-import { newsDate } from "../utils/lab-content";
+import { newsDate, newsDetailHref } from "../utils/lab-content";
 
 const result = await getEmDashCollection("lab_news", { status: "published" });
 if (Astro.cache?.enabled) Astro.cache.set(result.cacheHint);
 
 const news = result.entries
-  .map(({ data }) => ({ data, ...newsDate(data) }))
+  .map(({ data }) => ({ data, href: newsDetailHref(data.slug), ...newsDate(data) }))
   .toSorted((a, b) => b.timestamp - a.timestamp);
 ---
 
@@ -19,7 +19,7 @@ const news = result.entries
       <section aria-labelledby="news-heading">
         <div class="section-heading"><h2 id="news-heading">Latest updates</h2></div>
         <ul class="news-feed">
-          {news.map(({ data, dateLabel, dateTime }) => (
+          {news.map(({ data, href, dateLabel, dateTime }) => (
             <li>
               <article class="news-entry">
                 {data.featured_image && (
@@ -27,7 +27,7 @@ const news = result.entries
                 )}
                 <div>
                   <p class="record-meta">{dateTime ? <time datetime={dateTime}>{dateLabel}</time> : dateLabel}</p>
-                  <h3>{data.link_url ? <a href={data.link_url}>{data.title} <Icon name="external" /></a> : data.title}</h3>
+                  <h3>{href ? <a href={href}>{data.title} <Icon name="next" /></a> : data.title}</h3>
                   {data.summary && <p class="entry-description">{data.summary}</p>}
                 </div>
               </article>
