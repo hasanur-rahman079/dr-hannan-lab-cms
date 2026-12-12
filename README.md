@@ -55,9 +55,15 @@ The EmDash seed file defines these collections:
 - Lab Alumni
 - Lab Collaborators
 
-The FBBL seed includes branding, Professor Hannan’s profile, research areas, projects, selected publications, news, and collaborators. Edit the lab name and introduction in EmDash Site Settings using the title and tagline fields. The first three Research Areas by display order appear as cards. The public directory pages display published entries from their corresponding collections. Use Lab Members for current members and Lab Alumni for former members.
+The FBBL seed includes branding, Professor Hannan’s profile, research areas, projects, selected publications, news, and collaborators. Edit the lab name and introduction in EmDash Site Settings using the title and tagline fields. The public directory pages display published entries from their corresponding collections. Use Lab Members for current members and Lab Alumni for former members.
+
+Write the preview in Short description for a research area or Summary for a project. Use Details for the full rich-text entry. The Research page lists all published areas and projects, each with its own detail page. The homepage highlights the first three areas by display order.
 
 For an existing database, run `pnpm exec emdash seed seed/seed.json --no-content` to add the directory collections while preserving existing content and schema definitions. For the optional fields on existing collections, add `portrait` (Image), `education` (Text), and `orcid_url` (URL) to Professor Profiles, `portrait` (Image) to Lab Members, `image` (Image) to Research Areas, and `featured_image` (Image) to Lab News if these fields are absent.
+
+To enable research detail editing on an existing database, add the `details` (Rich Text) field to both research collections and set their URL patterns to `/research/areas/{slug}` and `/research/projects/{slug}` respectively. Enable drafts, revisions, and preview in both collections for the editor preview workflow.
+
+On older FBBL installations, unpublish the former related-interest entries (`research-1` through `research-5`) if they are still published.
 
 ## Reuse for other professors
 

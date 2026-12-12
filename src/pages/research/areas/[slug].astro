@@ -1,0 +1,24 @@
+---
+import { decodeSlug, getEmDashEntry } from "emdash";
+import ResearchAreaImage from "../../../components/ResearchAreaImage.astro";
+import ResearchDetail from "../../../layouts/ResearchDetail.astro";
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite("/404");
+
+const { entry, error, cacheHint } = await getEmDashEntry("research_areas", slug);
+if (error) throw error;
+if (!entry) return Astro.rewrite("/404");
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+const { data } = entry;
+---
+
+<ResearchDetail
+  title={data.title}
+  summary={data.summary}
+  details={data.details}
+  content={{ collection: "research_areas", id: data.id, slug }}
+>
+  <ResearchAreaImage area={data} priority sizes="(max-width: 50rem) calc(100vw - 2.5rem), 44rem" />
+</ResearchDetail>

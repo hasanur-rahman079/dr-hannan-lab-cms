@@ -73,26 +73,6 @@
   object-position: center 55%;
 }
 
-.research-more {
-  margin-block-start: 1rem;
-  border-block-end: 1px solid var(--line);
-}
-
-.research-more summary {
-  inline-size: fit-content;
-  padding-block: .75rem;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.research-more ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: .65rem 1.35rem;
-  margin: .15rem 0 1rem;
-  padding-inline-start: 1.2rem;
-}
-
 .project-list {
   margin-block-start: 2.5rem;
 }

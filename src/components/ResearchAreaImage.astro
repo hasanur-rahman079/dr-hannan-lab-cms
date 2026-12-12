@@ -1,0 +1,41 @@
+---
+import { Image } from "emdash/ui";
+import type { ResearchArea } from "../../emdash-env";
+
+interface Props {
+  area: Pick<ResearchArea, "slug" | "image">;
+  sizes?: string;
+  priority?: boolean;
+}
+
+const {
+  area,
+  sizes = "(max-width: 39rem) calc(100vw - 2.5rem), (max-width: 64rem) 45vw, 25rem",
+  priority = false,
+} = Astro.props;
+
+const illustrations: Record<string, string> = {
+  "food-biochemistry": "Plant and food samples on a laboratory bench",
+  "bioactive-discovery": "Plant leaves and a dish of green extract",
+  "bioinformatics": "Illustration of a protein ribbon structure",
+};
+const slug = area.slug;
+const illustration = slug && Object.hasOwn(illustrations, slug) ? illustrations[slug] : undefined;
+const imageDir = "/images/fbbl";
+---
+
+{area.image ? (
+  <Image image={area.image} sizes={sizes} priority={priority} placeholder={false} />
+) : illustration && (
+  <img
+    src={`${imageDir}/${slug}-768.webp`}
+    srcset={`${imageDir}/${slug}-432.webp 432w, ${imageDir}/${slug}-768.webp 768w`}
+    sizes={sizes}
+    width="768"
+    height="512"
+    loading={priority ? "eager" : "lazy"}
+    fetchpriority={priority ? "high" : undefined}
+    decoding="async"
+    alt={illustration}
+  />
+)}

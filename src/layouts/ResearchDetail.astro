@@ -1,0 +1,31 @@
+---
+import type { PortableTextBlock } from "emdash";
+import { PortableText } from "emdash/ui";
+import Icon from "../components/Icon.astro";
+import LabLayout from "./LabLayout.astro";
+
+interface Props {
+  title: string;
+  summary?: string;
+  details?: PortableTextBlock[];
+  content: { collection: "research_areas" | "research_projects"; id: string; slug: string };
+  metadata?: string;
+  sourceUrl?: string;
+}
+
+const { title, summary, details, content, metadata, sourceUrl } = Astro.props;
+const isArea = content.collection === "research_areas";
+const backHref = isArea ? "/research#research-areas" : "/research#research-projects";
+---
+
+<LabLayout title={title} description={summary} content={content}>
+  <article class="wrap section research-detail" aria-labelledby="main-heading">
+    <a class="line-link research-back" href={backHref}>
+      <Icon name="back" /> {isArea ? "Research areas" : "Research projects"}
+    </a>
+    {metadata && <p class="record-meta">{metadata}</p>}
+    <slot />
+    {details?.length ? <div class="research-prose"><PortableText value={details} /></div> : null}
+    {sourceUrl && <a class="line-link" href={sourceUrl}>Project source <Icon name="external" /></a>}
+  </article>
+</LabLayout>

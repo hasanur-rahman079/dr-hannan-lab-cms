@@ -11,9 +11,10 @@ interface Props {
   title?: string;
   description?: string;
   image?: string;
+  content?: { collection: string; id: string; slug: string };
 }
 
-const { title, description, image } = Astro.props;
+const { title, description, image, content } = Astro.props;
 const [settings, profiles] = await Promise.all([
   getSiteSettingsWithCacheHint(),
   getEmDashCollection("professor_profiles", { status: "published", limit: 1 }),
@@ -41,12 +42,13 @@ const nav = [
 
 const page = createPublicPageContext({
   Astro,
-  kind: "custom",
+  kind: content ? "content" : "custom",
   pageType: "website",
   title: pageTitle,
   pageTitle: title ?? labName,
   description,
   image,
+  content,
   siteName: labName,
 });
 ---
@@ -77,7 +79,7 @@ const page = createPublicPageContext({
         <nav class="site-nav" aria-label="Main navigation">
           <ul>
             {nav.map(({ label, href }) => (
-              <li><a href={href} aria-current={currentPath === href ? "page" : undefined}>{label}</a></li>
+              <li><a href={href} aria-current={currentPath === href ? "page" : currentPath.startsWith(href + "/") ? "location" : undefined}>{label}</a></li>
             ))}
             {hasContact && <li><a class="nav-contact" href={currentPath === "/" ? "#contact" : "/#contact"}>Contact <Icon name="next" /></a></li>}
           </ul>

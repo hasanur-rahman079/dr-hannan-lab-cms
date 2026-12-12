@@ -6,7 +6,7 @@ import {
 } from "emdash";
 import ResearchCards from "../components/ResearchCards.astro";
 import LabLayout from "../layouts/LabLayout.astro";
-import { inDisplayOrder, newsDate, projectMetadata } from "../utils/lab-content";
+import { inDisplayOrder, newsDate, projectMetadata, researchDetailHref } from "../utils/lab-content";
 import { FBBL_SITE_TITLE, resolveStarterSiteIdentity } from "../utils/site-identity";
 import "../styles/lab-home.css";
 
@@ -47,9 +47,7 @@ const hasPeople = Boolean(profile || members.entries.length);
 const hasPapers = Boolean(papers.entries.length || profile?.scholar_url);
 const hasContact = Boolean(profile?.professional_email || profile?.institution_url || profile?.institution);
 const imageDir = "/images/fbbl";
-const research = inDisplayOrder(areas.entries);
-const featuredAreas = research.slice(0, 3);
-const otherAreas = research.slice(3);
+const featuredAreas = inDisplayOrder(areas.entries).slice(0, 3);
 const team = inDisplayOrder(members.entries);
 const updates = news.entries
   .map(({ data }) => ({ data, ...newsDate(data) }))
@@ -92,29 +90,21 @@ const updates = news.entries
         <a class="line-link" href="/research">All research <Icon name="next" /></a>
       </div>
       {featuredAreas.length > 0 && <ResearchCards areas={featuredAreas} />}
-      {otherAreas.length > 0 && (
-        <details class="research-more">
-          <summary class="disclosure-summary"><Icon name="disclosure" /> Related research interests</summary>
-          <ul>
-            {otherAreas.map(({ data }) => (
-              <li><strong>{data.title}</strong>{data.summary && <p>{data.summary}</p>}</li>
-            ))}
-          </ul>
-        </details>
-      )}
       {projects.entries.length > 0 && (
         <div class="project-list">
           <h3>Research projects</h3>
           <ul class="record-list">
-            {projects.entries.map(({ data }) => (
-              <li>
-                {projectMetadata(data) && (
-                  <p class="record-meta">{projectMetadata(data)}</p>
-                )}
-                <h4>{data.project_url ? <a href={data.project_url}>{data.title}</a> : data.title}</h4>
-                {data.summary && <p>{data.summary}</p>}
-              </li>
-            ))}
+            {projects.entries.map(({ data }) => {
+              const href = researchDetailHref("projects", data.slug);
+              const metadata = projectMetadata(data);
+              return (
+                <li>
+                  {metadata && <p class="record-meta">{metadata}</p>}
+                  <h4>{href ? <a href={href}>{data.title} <Icon name="next" /></a> : data.title}</h4>
+                  {data.summary && <p>{data.summary}</p>}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

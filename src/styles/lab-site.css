@@ -175,6 +175,7 @@ body > main {
 
 .site-nav a:hover,
 .site-nav a[aria-current="page"],
+.site-nav a[aria-current="location"],
 .hero-link:hover,
 .site-footer a:hover {
   text-decoration: underline;
@@ -424,9 +425,11 @@ details[open] > .disclosure-summary > .site-icon {
 }
 
 .page-intro h1 {
+  max-inline-size: 26ch;
   font-size: clamp(2.45rem, 1.7rem + 3.25vw, 4.5rem);
   line-height: 1.06;
   letter-spacing: -.05em;
+  text-wrap: balance;
 }
 
 .page-intro p {
@@ -449,6 +452,43 @@ details[open] > .disclosure-summary > .site-icon {
   max-inline-size: 72ch;
   color: var(--muted);
   overflow-wrap: anywhere;
+}
+
+.research-detail {
+  max-inline-size: 70ch;
+  overflow-wrap: anywhere;
+}
+
+.research-detail .research-back {
+  margin-block: 0 1rem;
+}
+
+.research-detail > img {
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: .35rem;
+}
+
+.research-prose {
+  margin-block-start: 1.25rem;
+}
+
+.research-prose > * + * {
+  margin-block-start: 1em;
+}
+
+.research-prose :is(h2, h3, h4) {
+  margin-block-start: 1.25em;
+}
+
+.research-prose blockquote {
+  margin-inline: 0;
+  padding-inline-start: 1em;
+  border-inline-start: 2px solid var(--line);
+}
+
+.research-prose pre {
+  overflow-x: auto;
 }
 
 .text-card,
@@ -474,8 +514,7 @@ details[open] > .disclosure-summary > .site-icon {
 .directory-card h3,
 .lead-profile h3,
 .news-entry h3,
-.citation-list h3,
-.topics h3 {
+.citation-list h3 {
   font-weight: 600;
   line-height: 1.26;
   letter-spacing: -.025em;
@@ -496,7 +535,6 @@ details[open] > .disclosure-summary > .site-icon {
 
 .project-grid,
 .directory-grid,
-.topics,
 .year-nav ul,
 .citation-list,
 .news-feed {
@@ -513,21 +551,6 @@ details[open] > .disclosure-summary > .site-icon {
 
 .directory-grid > :only-child {
   max-inline-size: 34rem;
-}
-
-.topics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: .8rem 1.8rem;
-}
-
-.topics li {
-  padding-block: .8rem;
-  border-block-end: 1px solid var(--line);
-}
-
-.topics h3 {
-  font-size: 1.05rem;
 }
 
 .empty-state {

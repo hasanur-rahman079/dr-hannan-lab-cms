@@ -4,6 +4,10 @@ export function inDisplayOrder<T extends { data: { display_order?: number } }>(e
 	);
 }
 
+export function researchDetailHref(kind: "areas" | "projects", slug: string | null) {
+	return slug ? `/research/${kind}/${encodeURIComponent(slug)}` : undefined;
+}
+
 export function projectMetadata(project: {
 	project_status?: string;
 	start_year?: number;

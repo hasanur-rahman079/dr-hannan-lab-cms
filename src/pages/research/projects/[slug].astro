@@ -1,0 +1,24 @@
+---
+import { decodeSlug, getEmDashEntry } from "emdash";
+import ResearchDetail from "../../../layouts/ResearchDetail.astro";
+import { projectMetadata } from "../../../utils/lab-content";
+
+const slug = decodeSlug(Astro.params.slug);
+if (!slug) return Astro.rewrite("/404");
+
+const { entry, error, cacheHint } = await getEmDashEntry("research_projects", slug);
+if (error) throw error;
+if (!entry) return Astro.rewrite("/404");
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+const { data } = entry;
+---
+
+<ResearchDetail
+  title={data.title}
+  summary={data.summary}
+  details={data.details}
+  content={{ collection: "research_projects", id: data.id, slug }}
+  metadata={projectMetadata(data)}
+  sourceUrl={data.project_url}
+/>

@@ -1,42 +1,24 @@
 ---
-import { Image } from "emdash/ui";
 import type { ResearchArea } from "../../emdash-env";
+import { researchDetailHref } from "../utils/lab-content";
+import Icon from "./Icon.astro";
+import ResearchAreaImage from "./ResearchAreaImage.astro";
 
 interface Props {
   areas: { data: ResearchArea }[];
 }
 
 const { areas } = Astro.props;
-const imageDir = "/images/fbbl";
-const illustrations: Record<string, string> = {
-  "food-biochemistry": "Plant and food samples on a laboratory bench",
-  "bioactive-discovery": "Plant leaves and a dish of green extract",
-  "bioinformatics": "Illustration of a protein ribbon structure",
-};
 ---
 
 <ul class="research-grid">
   {areas.map(({ data }) => {
-    const slug = data.slug;
-    const illustration = slug && Object.hasOwn(illustrations, slug) ? illustrations[slug] : undefined;
+    const href = researchDetailHref("areas", data.slug);
     return (
       <li class="research-card">
-        {data.image ? (
-          <Image image={data.image} placeholder={false} />
-        ) : illustration && (
-          <img
-            src={`${imageDir}/${slug}-768.webp`}
-            srcset={`${imageDir}/${slug}-432.webp 432w, ${imageDir}/${slug}-768.webp 768w`}
-            sizes="(max-width: 39rem) calc(100vw - 2.5rem), (max-width: 64rem) 45vw, 25rem"
-            width="768"
-            height="512"
-            loading="lazy"
-            decoding="async"
-            alt={illustration}
-          />
-        )}
+        <ResearchAreaImage area={data} />
         <div class="research-card-copy">
-          <h3>{data.title}</h3>
+          <h3>{href ? <a href={href}>{data.title} <Icon name="next" /></a> : data.title}</h3>
           {data.summary && <p>{data.summary}</p>}
         </div>
       </li>

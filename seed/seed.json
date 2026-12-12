@@ -152,6 +152,12 @@
     },
     {
       "slug": "research_areas",
+      "urlPattern": "/research/areas/{slug}",
+      "supports": [
+        "drafts",
+        "revisions",
+        "preview"
+      ],
       "fields": [
         {
           "slug": "title",
@@ -164,6 +170,11 @@
           "slug": "summary",
           "label": "Short description",
           "type": "text"
+        },
+        {
+          "slug": "details",
+          "label": "Details",
+          "type": "portableText"
         },
         {
           "slug": "display_order",
@@ -223,6 +234,12 @@
     },
     {
       "slug": "research_projects",
+      "urlPattern": "/research/projects/{slug}",
+      "supports": [
+        "drafts",
+        "revisions",
+        "preview"
+      ],
       "fields": [
         {
           "slug": "title",
@@ -235,6 +252,11 @@
           "slug": "summary",
           "label": "Summary",
           "type": "text"
+        },
+        {
+          "slug": "details",
+          "label": "Details",
+          "type": "portableText"
         },
         {
           "slug": "project_status",
@@ -661,7 +683,7 @@
       {
         "id": "research-1",
         "slug": "research-1",
-        "status": "published",
+        "status": "draft",
         "data": {
           "title": "Natural Product Research",
           "display_order": 4
@@ -670,7 +692,7 @@
       {
         "id": "research-2",
         "slug": "research-2",
-        "status": "published",
+        "status": "draft",
         "data": {
           "title": "Phytomedicine",
           "display_order": 5
@@ -679,7 +701,7 @@
       {
         "id": "research-3",
         "slug": "research-3",
-        "status": "published",
+        "status": "draft",
         "data": {
           "title": "Network Biology",
           "display_order": 6
@@ -688,7 +710,7 @@
       {
         "id": "research-4",
         "slug": "research-4",
-        "status": "published",
+        "status": "draft",
         "data": {
           "title": "Marine Biotechnology",
           "display_order": 7
@@ -697,7 +719,7 @@
       {
         "id": "research-5",
         "slug": "research-5",
-        "status": "published",
+        "status": "draft",
         "data": {
           "title": "Lifestyle diseases",
           "display_order": 8
