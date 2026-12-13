@@ -20,7 +20,7 @@ const collaborators = inDisplayOrder(result.entries);
         <div class="section-heading"><h2 id="collaborators-heading">Research collaborators</h2></div>
         <ul class="directory-grid">
           {collaborators.map(({ data }) => (
-            <li><DirectoryCard name={data.name} image={data.logo} affiliation={data.affiliation} summary={data.summary} link={data.website_url} linkLabel="View source" organization /></li>
+            <li><DirectoryCard name={data.name} image={data.logo} affiliation={[data.affiliation, data.country].filter(Boolean).join(" · ") || undefined} summary={data.summary} link={data.website_url} linkLabel="View source" organization /></li>
           ))}
         </ul>
       </section>

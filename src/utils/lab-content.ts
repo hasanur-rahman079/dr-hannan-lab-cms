@@ -1,5 +1,33 @@
 import { getTermsForEntries } from "emdash";
-import type { FundingBodyItem, Post } from "../../emdash-env";
+import type { FundingBodyItem, LabMember, Post } from "../../emdash-env";
+
+export const ROLE_CATEGORIES = [
+	"Principal Investigator",
+	"Faculty",
+	"Postdoctoral Researcher",
+	"PhD Student",
+	"MS Student",
+	"Undergraduate Student",
+	"Research Assistant",
+	"Teaching Assistant",
+	"Visiting Researcher",
+	"Lab Staff",
+] as const;
+
+export function memberProfileLink(
+	member: Pick<
+		LabMember,
+		"profile_url" | "orcid_url" | "scholar_url" | "researchgate_url" | "scopus_url" | "linkedin_url" | "facebook_url"
+	>,
+): string | undefined {
+	return member.profile_url
+		|| member.orcid_url
+		|| member.scholar_url
+		|| member.researchgate_url
+		|| member.scopus_url
+		|| member.linkedin_url
+		|| member.facebook_url;
+}
 
 export function inDisplayOrder<T extends { data: { display_order?: number } }>(entries: T[]) {
 	return entries.toSorted((a, b) =>

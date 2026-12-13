@@ -956,6 +956,37 @@ details[open] > .disclosure-summary > .site-icon {
   overflow-wrap: anywhere;
 }
 
+.role-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-block: 0 1.25rem;
+}
+
+.role-filter-btn {
+  appearance: none;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 500;
+  padding: .38rem .85rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.role-filter-btn:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.role-filter-btn[aria-pressed="true"] {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: var(--white);
+}
+
 .site-footer {
   border-block-start: 1px solid var(--line);
 }

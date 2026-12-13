@@ -9,7 +9,7 @@ import { getScholarAuthorId, scholarPluginId, scholarSnapshotKey } from "../util
 import type { ScholarMetrics as Snapshot } from "../utils/scholar-metrics";
 import DirectoryCard from "../components/DirectoryCard.astro";
 import LabLayout from "../layouts/LabLayout.astro";
-import { inDisplayOrder, isActiveMember } from "../utils/lab-content";
+import { inDisplayOrder, isActiveMember, memberProfileLink, ROLE_CATEGORIES } from "../utils/lab-content";
 
 const [profiles, members] = await Promise.all([
   getPrincipalInvestigator(),
@@ -27,6 +27,19 @@ const metrics = scholarId
   ? await new OptionsRepository(await getDb()).get<Snapshot>(`plugin:${scholarPluginId}:${scholarSnapshotKey(scholarId)}`)
   : null;
 const team = inDisplayOrder(members.entries.filter(({ data }) => data.id !== profile?.id && isActiveMember(data)));
+const activeRoleFilters = ROLE_CATEGORIES.filter((category) =>
+  team.some(({ data }) => data.role_category === category),
+);
+const profileLinks = profile ? [
+  profile.profile_url && { href: profile.profile_url, icon: "profile" as const, label: "Academic profile" },
+  profile.scholar_url && { href: profile.scholar_url, icon: "scholar" as const, label: "Google Scholar" },
+  profile.orcid_url && { href: profile.orcid_url, icon: "orcid" as const, label: "ORCID" },
+  profile.researchgate_url && { href: profile.researchgate_url, icon: "researchgate" as const, label: "ResearchGate" },
+  profile.scopus_url && { href: profile.scopus_url, icon: "scopus" as const, label: "Scopus" },
+  profile.linkedin_url && { href: profile.linkedin_url, icon: "linkedin" as const, label: "LinkedIn" },
+  profile.facebook_url && { href: profile.facebook_url, icon: "facebook" as const, label: "Facebook" },
+  profile.email && { href: `mailto:${profile.email}`, icon: "email" as const, label: "Email" },
+].filter((item): item is { href: string; icon: "profile" | "scholar" | "orcid" | "researchgate" | "scopus" | "linkedin" | "facebook" | "email"; label: string } => Boolean(item)) : [];
 ---
 
 <LabLayout title="People" description="The principal investigator and current members of the laboratory.">
@@ -41,16 +54,16 @@ const team = inDisplayOrder(members.entries.filter(({ data }) => data.id !== pro
           <div class="lead-profile-copy">
             <div>
               <h3>{profile.name}</h3>
-              {(profile.department || profile.institution) && <p class="profile-affiliation">{[profile.department, profile.institution].filter(Boolean).join(" · ")}</p>}
+              {(profile.department || profile.institution) && (
+                <p class="profile-affiliation">{[profile.department, profile.institution, profile.country].filter(Boolean).join(" · ")}</p>
+              )}
               {profile.biography?.length ? <div class="entry-description"><PortableText value={profile.biography} /></div> :
                 profile.bio && <p class="entry-description">{profile.bio}</p>}
-              {(profile.profile_url || profile.scholar_url || profile.orcid_url || profile.researchgate_url || profile.email) && (
+              {profileLinks.length > 0 && (
                 <div class="entry-actions">
-                  {profile.profile_url && <a class="line-link" href={profile.profile_url}><Icon name="profile" /> Academic profile</a>}
-                  {profile.scholar_url && <a class="line-link" href={profile.scholar_url}><Icon name="scholar" /> Google Scholar</a>}
-                  {profile.orcid_url && <a class="line-link" href={profile.orcid_url}><Icon name="orcid" /> ORCID</a>}
-                  {profile.researchgate_url && <a class="line-link" href={profile.researchgate_url}><Icon name="researchgate" /> ResearchGate</a>}
-                  {profile.email && <a class="line-link" href={`mailto:${profile.email}`}><Icon name="email" /> Email</a>}
+                  {profileLinks.map((item) => (
+                    <a class="line-link" href={item.href}><Icon name={item.icon} /> {item.label}</a>
+                  ))}
                 </div>
               )}
             </div>
@@ -74,12 +87,53 @@ const team = inDisplayOrder(members.entries.filter(({ data }) => data.id !== pro
         <a class="line-link" href="/alumni">Alumni <Icon name="next" /></a>
       </div>
       {team.length > 0 ? (
-        <ul class="directory-grid">
-          {team.map(({ data }) => (
-            <li><DirectoryCard name={data.name} image={data.portrait} role={data.role} summary={data.bio} link={data.profile_url || data.researchgate_url || data.orcid_url || data.scholar_url} email={data.email} /></li>
-          ))}
-        </ul>
+        <>
+          {activeRoleFilters.length > 1 && (
+            <div class="role-filter-bar" role="group" aria-label="Filter lab members by role">
+              <button type="button" class="role-filter-btn" data-role-filter="all" aria-pressed="true">All</button>
+              {activeRoleFilters.map((category) => (
+                <button type="button" class="role-filter-btn" data-role-filter={category} aria-pressed="false">{category}</button>
+              ))}
+            </div>
+          )}
+          <ul class="directory-grid" data-member-grid>
+            {team.map(({ data }) => (
+              <li data-role-category={data.role_category ?? ""}>
+                <DirectoryCard
+                  name={data.name}
+                  image={data.portrait}
+                  role={data.role || data.role_category}
+                  affiliation={[data.department, data.institution, data.country].filter(Boolean).join(" · ") || undefined}
+                  summary={data.bio}
+                  link={memberProfileLink(data)}
+                  email={data.email}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
       ) : <p class="entry-description">No lab member profiles are listed yet.</p>}
     </section>
   </div>
 </LabLayout>
+
+<script>
+  const bar = document.querySelector(".role-filter-bar");
+  const grid = document.querySelector("[data-member-grid]");
+  if (bar && grid) {
+    const buttons = Array.from(bar.querySelectorAll<HTMLButtonElement>("[data-role-filter]"));
+    const items = Array.from(grid.querySelectorAll<HTMLLIElement>(":scope > li"));
+    bar.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("[data-role-filter]") : null;
+      if (!target) return;
+      const selected = target.dataset.roleFilter ?? "all";
+      for (const button of buttons) {
+        button.setAttribute("aria-pressed", String(button === target));
+      }
+      for (const item of items) {
+        const category = item.dataset.roleCategory ?? "";
+        item.hidden = selected !== "all" && category !== selected;
+      }
+    });
+  }
+</script>

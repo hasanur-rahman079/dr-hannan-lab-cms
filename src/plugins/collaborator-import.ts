@@ -7,7 +7,7 @@ import type { OrcidCollaborator } from "./publication-metadata";
 const collection = "lab_collaborators";
 const page = "/import";
 const panelRoute = "editor/orcid-autofill";
-const collaboratorFields = ["name", "affiliation", "summary", "website_url"] as const;
+const collaboratorFields = ["name", "affiliation", "country", "summary", "website_url"] as const;
 type CollaboratorItem = Awaited<ReturnType<ContentAccess["list"]>>["items"][number];
 
 function record(value: unknown): Record<string, unknown> | undefined {
@@ -47,6 +47,7 @@ function extractedFieldsBlock(profile: OrcidCollaborator): Block {
 	const items: Array<{ label: string; value: string }> = [
 		{ label: "Name", value: profile.name },
 		{ label: "Affiliation", value: profile.affiliation ?? "Not listed on ORCID" },
+		{ label: "Country", value: profile.country ?? "Not listed on ORCID" },
 		{ label: "Website or profile", value: profile.website_url },
 	];
 	if (profile.summary) items.push({ label: "About the collaboration", value: profile.summary });
@@ -119,6 +120,7 @@ function toDraftPatch(profile: OrcidCollaborator): EditorDraftPatchOperation[] {
 		{ op: "set", field: "website_url", value: profile.website_url },
 	];
 	if (profile.affiliation) operations.push({ op: "set", field: "affiliation", value: profile.affiliation });
+	if (profile.country) operations.push({ op: "set", field: "country", value: profile.country });
 	if (profile.summary) operations.push({ op: "set", field: "summary", value: profile.summary });
 	return operations;
 }
@@ -227,6 +229,7 @@ export function createPlugin() {
 						website_url: profile.website_url,
 					};
 					if (profile.affiliation) fields.affiliation = profile.affiliation;
+					if (profile.country) fields.country = profile.country;
 					if (profile.summary) fields.summary = profile.summary;
 
 					const created = await ctx.content.create(collection, fields);

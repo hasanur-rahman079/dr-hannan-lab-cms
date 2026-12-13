@@ -61,7 +61,9 @@
       "labelSingular": "Page",
       "urlPattern": "/{slug}",
       "admin": {
-        "listColumns": ["show_in_nav"]
+        "listColumns": [
+          "show_in_nav"
+        ]
       },
       "supports": [
         "drafts",
@@ -146,7 +148,10 @@
     {
       "slug": "publications",
       "admin": {
-        "listColumns": ["publication_date", "publication_year"]
+        "listColumns": [
+          "publication_date",
+          "publication_year"
+        ]
       },
       "fields": [
         {
@@ -228,7 +233,10 @@
       "slug": "research_projects",
       "urlPattern": "/research/projects/{slug}",
       "admin": {
-        "listColumns": ["project_status", "start_year"]
+        "listColumns": [
+          "project_status",
+          "start_year"
+        ]
       },
       "supports": [
         "drafts",
@@ -321,7 +329,17 @@
         {
           "slug": "project_status",
           "label": "Status",
-          "type": "string"
+          "type": "select",
+          "indexed": true,
+          "translatable": false,
+          "validation": {
+            "options": [
+              "Active",
+              "Completed",
+              "Upcoming",
+              "Under Review"
+            ]
+          }
         },
         {
           "slug": "start_year",
@@ -350,9 +368,16 @@
       "slug": "lab_members",
       "titleField": "name",
       "admin": {
-        "listColumns": ["role", "member_status"]
+        "listColumns": [
+          "role_category",
+          "member_status",
+          "country"
+        ]
       },
-      "supports": ["drafts", "revisions"],
+      "supports": [
+        "drafts",
+        "revisions"
+      ],
       "fields": [
         {
           "slug": "name",
@@ -367,8 +392,29 @@
           "type": "image"
         },
         {
+          "slug": "role_category",
+          "label": "Role category",
+          "type": "select",
+          "indexed": true,
+          "translatable": false,
+          "validation": {
+            "options": [
+              "Principal Investigator",
+              "Faculty",
+              "Postdoctoral Researcher",
+              "PhD Student",
+              "MS Student",
+              "Undergraduate Student",
+              "Research Assistant",
+              "Teaching Assistant",
+              "Visiting Researcher",
+              "Lab Staff"
+            ]
+          }
+        },
+        {
           "slug": "role",
-          "label": "Role",
+          "label": "Role / display title",
           "type": "string"
         },
         {
@@ -386,7 +432,10 @@
           "indexed": true,
           "translatable": false,
           "validation": {
-            "options": ["active", "alumni"]
+            "options": [
+              "active",
+              "alumni"
+            ]
           }
         },
         {
@@ -410,6 +459,216 @@
           "type": "string"
         },
         {
+          "slug": "country",
+          "label": "Country",
+          "type": "select",
+          "indexed": true,
+          "translatable": false,
+          "validation": {
+            "options": [
+              "Afghanistan",
+              "Albania",
+              "Algeria",
+              "Andorra",
+              "Angola",
+              "Antigua and Barbuda",
+              "Argentina",
+              "Armenia",
+              "Australia",
+              "Austria",
+              "Azerbaijan",
+              "Bahamas",
+              "Bahrain",
+              "Bangladesh",
+              "Barbados",
+              "Belarus",
+              "Belgium",
+              "Belize",
+              "Benin",
+              "Bhutan",
+              "Bolivia",
+              "Bosnia and Herzegovina",
+              "Botswana",
+              "Brazil",
+              "Brunei",
+              "Bulgaria",
+              "Burkina Faso",
+              "Burundi",
+              "Cabo Verde",
+              "Cambodia",
+              "Cameroon",
+              "Canada",
+              "Central African Republic",
+              "Chad",
+              "Chile",
+              "China",
+              "Colombia",
+              "Comoros",
+              "Congo",
+              "Costa Rica",
+              "Côte d'Ivoire",
+              "Croatia",
+              "Cuba",
+              "Cyprus",
+              "Czechia",
+              "Denmark",
+              "Djibouti",
+              "Dominica",
+              "Dominican Republic",
+              "DR Congo",
+              "Ecuador",
+              "Egypt",
+              "El Salvador",
+              "Equatorial Guinea",
+              "Eritrea",
+              "Estonia",
+              "Eswatini",
+              "Ethiopia",
+              "Fiji",
+              "Finland",
+              "France",
+              "Gabon",
+              "Gambia",
+              "Georgia",
+              "Germany",
+              "Ghana",
+              "Greece",
+              "Grenada",
+              "Guatemala",
+              "Guinea",
+              "Guinea-Bissau",
+              "Guyana",
+              "Haiti",
+              "Honduras",
+              "Hong Kong",
+              "Hungary",
+              "Iceland",
+              "India",
+              "Indonesia",
+              "Iran",
+              "Iraq",
+              "Ireland",
+              "Israel",
+              "Italy",
+              "Jamaica",
+              "Japan",
+              "Jordan",
+              "Kazakhstan",
+              "Kenya",
+              "Kiribati",
+              "Kuwait",
+              "Kyrgyzstan",
+              "Laos",
+              "Latvia",
+              "Lebanon",
+              "Lesotho",
+              "Liberia",
+              "Libya",
+              "Liechtenstein",
+              "Lithuania",
+              "Luxembourg",
+              "Macau",
+              "Madagascar",
+              "Malawi",
+              "Malaysia",
+              "Maldives",
+              "Mali",
+              "Malta",
+              "Marshall Islands",
+              "Mauritania",
+              "Mauritius",
+              "Mexico",
+              "Micronesia",
+              "Moldova",
+              "Monaco",
+              "Mongolia",
+              "Montenegro",
+              "Morocco",
+              "Mozambique",
+              "Myanmar",
+              "Namibia",
+              "Nauru",
+              "Nepal",
+              "Netherlands",
+              "New Zealand",
+              "Nicaragua",
+              "Niger",
+              "Nigeria",
+              "North Korea",
+              "North Macedonia",
+              "Norway",
+              "Oman",
+              "Pakistan",
+              "Palau",
+              "Palestine",
+              "Panama",
+              "Papua New Guinea",
+              "Paraguay",
+              "Peru",
+              "Philippines",
+              "Poland",
+              "Portugal",
+              "Puerto Rico",
+              "Qatar",
+              "Romania",
+              "Russia",
+              "Rwanda",
+              "Saint Kitts and Nevis",
+              "Saint Lucia",
+              "Saint Vincent and the Grenadines",
+              "Samoa",
+              "San Marino",
+              "São Tomé and Príncipe",
+              "Saudi Arabia",
+              "Senegal",
+              "Serbia",
+              "Seychelles",
+              "Sierra Leone",
+              "Singapore",
+              "Slovakia",
+              "Slovenia",
+              "Solomon Islands",
+              "Somalia",
+              "South Africa",
+              "South Korea",
+              "South Sudan",
+              "Spain",
+              "Sri Lanka",
+              "Sudan",
+              "Suriname",
+              "Sweden",
+              "Switzerland",
+              "Syria",
+              "Taiwan",
+              "Tajikistan",
+              "Tanzania",
+              "Thailand",
+              "Timor-Leste",
+              "Togo",
+              "Tonga",
+              "Trinidad and Tobago",
+              "Tunisia",
+              "Turkey",
+              "Turkmenistan",
+              "Tuvalu",
+              "Uganda",
+              "UK",
+              "Ukraine",
+              "United Arab Emirates",
+              "Uruguay",
+              "USA",
+              "Uzbekistan",
+              "Vanuatu",
+              "Vatican City",
+              "Venezuela",
+              "Vietnam",
+              "Yemen",
+              "Zambia",
+              "Zimbabwe"
+            ]
+          }
+        },
+        {
           "slug": "profile_url",
           "label": "Profile link",
           "type": "url"
@@ -427,6 +686,21 @@
         {
           "slug": "researchgate_url",
           "label": "ResearchGate profile",
+          "type": "url"
+        },
+        {
+          "slug": "scopus_url",
+          "label": "Scopus profile",
+          "type": "url"
+        },
+        {
+          "slug": "linkedin_url",
+          "label": "LinkedIn profile",
+          "type": "url"
+        },
+        {
+          "slug": "facebook_url",
+          "label": "Facebook profile",
           "type": "url"
         },
         {
@@ -507,6 +781,216 @@
           "type": "string"
         },
         {
+          "slug": "country",
+          "label": "Country",
+          "type": "select",
+          "indexed": true,
+          "translatable": false,
+          "validation": {
+            "options": [
+              "Afghanistan",
+              "Albania",
+              "Algeria",
+              "Andorra",
+              "Angola",
+              "Antigua and Barbuda",
+              "Argentina",
+              "Armenia",
+              "Australia",
+              "Austria",
+              "Azerbaijan",
+              "Bahamas",
+              "Bahrain",
+              "Bangladesh",
+              "Barbados",
+              "Belarus",
+              "Belgium",
+              "Belize",
+              "Benin",
+              "Bhutan",
+              "Bolivia",
+              "Bosnia and Herzegovina",
+              "Botswana",
+              "Brazil",
+              "Brunei",
+              "Bulgaria",
+              "Burkina Faso",
+              "Burundi",
+              "Cabo Verde",
+              "Cambodia",
+              "Cameroon",
+              "Canada",
+              "Central African Republic",
+              "Chad",
+              "Chile",
+              "China",
+              "Colombia",
+              "Comoros",
+              "Congo",
+              "Costa Rica",
+              "Côte d'Ivoire",
+              "Croatia",
+              "Cuba",
+              "Cyprus",
+              "Czechia",
+              "Denmark",
+              "Djibouti",
+              "Dominica",
+              "Dominican Republic",
+              "DR Congo",
+              "Ecuador",
+              "Egypt",
+              "El Salvador",
+              "Equatorial Guinea",
+              "Eritrea",
+              "Estonia",
+              "Eswatini",
+              "Ethiopia",
+              "Fiji",
+              "Finland",
+              "France",
+              "Gabon",
+              "Gambia",
+              "Georgia",
+              "Germany",
+              "Ghana",
+              "Greece",
+              "Grenada",
+              "Guatemala",
+              "Guinea",
+              "Guinea-Bissau",
+              "Guyana",
+              "Haiti",
+              "Honduras",
+              "Hong Kong",
+              "Hungary",
+              "Iceland",
+              "India",
+              "Indonesia",
+              "Iran",
+              "Iraq",
+              "Ireland",
+              "Israel",
+              "Italy",
+              "Jamaica",
+              "Japan",
+              "Jordan",
+              "Kazakhstan",
+              "Kenya",
+              "Kiribati",
+              "Kuwait",
+              "Kyrgyzstan",
+              "Laos",
+              "Latvia",
+              "Lebanon",
+              "Lesotho",
+              "Liberia",
+              "Libya",
+              "Liechtenstein",
+              "Lithuania",
+              "Luxembourg",
+              "Macau",
+              "Madagascar",
+              "Malawi",
+              "Malaysia",
+              "Maldives",
+              "Mali",
+              "Malta",
+              "Marshall Islands",
+              "Mauritania",
+              "Mauritius",
+              "Mexico",
+              "Micronesia",
+              "Moldova",
+              "Monaco",
+              "Mongolia",
+              "Montenegro",
+              "Morocco",
+              "Mozambique",
+              "Myanmar",
+              "Namibia",
+              "Nauru",
+              "Nepal",
+              "Netherlands",
+              "New Zealand",
+              "Nicaragua",
+              "Niger",
+              "Nigeria",
+              "North Korea",
+              "North Macedonia",
+              "Norway",
+              "Oman",
+              "Pakistan",
+              "Palau",
+              "Palestine",
+              "Panama",
+              "Papua New Guinea",
+              "Paraguay",
+              "Peru",
+              "Philippines",
+              "Poland",
+              "Portugal",
+              "Puerto Rico",
+              "Qatar",
+              "Romania",
+              "Russia",
+              "Rwanda",
+              "Saint Kitts and Nevis",
+              "Saint Lucia",
+              "Saint Vincent and the Grenadines",
+              "Samoa",
+              "San Marino",
+              "São Tomé and Príncipe",
+              "Saudi Arabia",
+              "Senegal",
+              "Serbia",
+              "Seychelles",
+              "Sierra Leone",
+              "Singapore",
+              "Slovakia",
+              "Slovenia",
+              "Solomon Islands",
+              "Somalia",
+              "South Africa",
+              "South Korea",
+              "South Sudan",
+              "Spain",
+              "Sri Lanka",
+              "Sudan",
+              "Suriname",
+              "Sweden",
+              "Switzerland",
+              "Syria",
+              "Taiwan",
+              "Tajikistan",
+              "Tanzania",
+              "Thailand",
+              "Timor-Leste",
+              "Togo",
+              "Tonga",
+              "Trinidad and Tobago",
+              "Tunisia",
+              "Turkey",
+              "Turkmenistan",
+              "Tuvalu",
+              "Uganda",
+              "UK",
+              "Ukraine",
+              "United Arab Emirates",
+              "Uruguay",
+              "USA",
+              "Uzbekistan",
+              "Vanuatu",
+              "Vatican City",
+              "Venezuela",
+              "Vietnam",
+              "Yemen",
+              "Zambia",
+              "Zimbabwe"
+            ]
+          }
+        },
+        {
           "slug": "summary",
           "label": "About the collaboration",
           "type": "text"
@@ -526,7 +1010,13 @@
           "label": "Display order",
           "type": "integer"
         }
-      ]
+      ],
+      "admin": {
+        "listColumns": [
+          "affiliation",
+          "country"
+        ]
+      }
     }
   ],
   "taxonomies": [
@@ -797,8 +1287,10 @@
         "data": {
           "title": "Phytochemical profiling of Synedrella nodiflora",
           "summary": "The Ministry of Science and Technology selected this project to investigate the plant’s compounds and pharmacological properties. The project list names Abdul Hannan as principal investigator and Tahmina Akter as associate investigator.",
-          "project_status": "Ministry selection · 2025–26",
-          "project_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-most/2024/12/c177b6dd5c6e4128b3bc460ed6308691.pdf#page=7"
+          "project_status": "Active",
+          "project_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-most/2024/12/c177b6dd5c6e4128b3bc460ed6308691.pdf#page=7",
+          "start_year": 2025,
+          "end_year": 2026
         }
       },
       {
@@ -808,8 +1300,10 @@
         "data": {
           "title": "Pharmacological properties of jute leaves",
           "summary": "A project selected by the Ministry of Science and Technology to study the pharmacological properties of jute (Corchorus olitorius) leaves. Abdul Hannan and Tahmina Akter are listed as the principal and associate investigators.",
-          "project_status": "Ministry selection · 2024–25",
-          "project_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-most/2024/12/e38164d1bd364727b3ecb05c9f4dcd9a.pdf#page=7"
+          "project_status": "Active",
+          "project_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-most/2024/12/e38164d1bd364727b3ecb05c9f4dcd9a.pdf#page=7",
+          "start_year": 2024,
+          "end_year": 2025
         }
       }
     ],
@@ -863,7 +1357,9 @@
           "member_status": "active",
           "role": "Professor",
           "email": "hannanbmb@bau.edu.bd",
-          "profile_url": "https://bmb.bau.edu.bd/profile/BMB1010"
+          "profile_url": "https://bmb.bau.edu.bd/profile/BMB1010",
+          "role_category": "Principal Investigator",
+          "country": "Bangladesh"
         }
       }
     ],
@@ -876,7 +1372,8 @@
           "name": "Prof. Dr. Shayla Sharmin",
           "affiliation": "Bangladesh Agricultural University",
           "summary": "Research team member on the BAU project studying seaweed-based biostimulants for crop resilience.",
-          "website_url": "https://www.bssnews.net/news/349259"
+          "website_url": "https://www.bssnews.net/news/349259",
+          "country": "Bangladesh"
         }
       },
       {
@@ -887,7 +1384,8 @@
           "name": "Dr. Tahmina Akter",
           "affiliation": "Department of Biochemistry and Molecular Biology, Bangladesh Agricultural University",
           "summary": "Associate investigator on the ministry-listed projects on Synedrella nodiflora and jute leaves.",
-          "website_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-most/2024/12/c177b6dd5c6e4128b3bc460ed6308691.pdf#page=7"
+          "website_url": "https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-most/2024/12/c177b6dd5c6e4128b3bc460ed6308691.pdf#page=7",
+          "country": "Bangladesh"
         }
       }
     ]

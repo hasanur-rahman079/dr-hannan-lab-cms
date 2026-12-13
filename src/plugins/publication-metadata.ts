@@ -1,4 +1,5 @@
 import { decodeHTML } from "entities";
+import { countryFromIsoCode } from "../utils/countries";
 import { parseCalendarDate } from "../utils/lab-content";
 
 export interface Citation {
@@ -379,10 +380,14 @@ export interface OrcidProfile {
 	department?: string;
 	institution?: string;
 	affiliation?: string;
+	country?: string;
 	email?: string;
 	profile_url?: string;
 	scholar_url?: string;
 	researchgate_url?: string;
+	scopus_url?: string;
+	linkedin_url?: string;
+	facebook_url?: string;
 	bio?: string;
 	summary?: string;
 	research_interests?: string;
@@ -395,6 +400,7 @@ export interface OrcidCollaborator {
 	orcid: string;
 	name: string;
 	affiliation?: string;
+	country?: string;
 	summary?: string;
 	website_url: string;
 	researcher_urls: string[];
@@ -413,7 +419,7 @@ interface OrcidAffiliation {
 	"role-title"?: string;
 	"start-date"?: OrcidDateValue | null;
 	"end-date"?: OrcidDateValue | null;
-	organization?: { name?: string };
+	organization?: { name?: string; address?: { country?: string } };
 }
 
 interface OrcidRecord {
@@ -424,6 +430,7 @@ interface OrcidRecord {
 			"credit-name"?: OrcidValue;
 		};
 		emails?: { email?: Array<{ email?: string; primary?: boolean; verified?: boolean }> };
+		addresses?: { address?: Array<{ country?: OrcidValue }> };
 		biography?: { content?: string };
 		keywords?: { keyword?: Array<{ content?: string }> };
 		"researcher-urls"?: { "researcher-url"?: Array<{ url?: OrcidValue }> };
@@ -476,17 +483,10 @@ function summarizeBio(text: string, maxLength = 320): string {
 	return `${(boundary > 40 ? clipped.slice(0, boundary) : clipped).trimEnd()}…`;
 }
 
-function isScholarUrl(url: string): boolean {
+function hostMatches(url: string, ...needles: string[]): boolean {
 	try {
-		return new URL(url).hostname.toLowerCase().includes("scholar.google.");
-	} catch {
-		return false;
-	}
-}
-
-function isResearchGateUrl(url: string): boolean {
-	try {
-		return new URL(url).hostname.toLowerCase().includes("researchgate.net");
+		const host = new URL(url).hostname.toLowerCase();
+		return needles.some((needle) => host.includes(needle));
 	} catch {
 		return false;
 	}
@@ -574,9 +574,16 @@ export async function fetchOrcidProfile(fetchProvider: ProviderFetch, id: string
 			.map((entry) => landingPage(entry.url?.value))
 			.filter((value): value is string => Boolean(value) && value !== orcid_url),
 	)];
-	const scholar_url = researcher_urls.find(isScholarUrl);
-	const researchgate_url = researcher_urls.find(isResearchGateUrl);
-	const profile_url = researcher_urls.find((url) => !isScholarUrl(url) && !isResearchGateUrl(url));
+	const scholar_url = researcher_urls.find((url) => hostMatches(url, "scholar.google."));
+	const researchgate_url = researcher_urls.find((url) => hostMatches(url, "researchgate.net"));
+	const scopus_url = researcher_urls.find((url) => hostMatches(url, "scopus.com"));
+	const linkedin_url = researcher_urls.find((url) => hostMatches(url, "linkedin.com"));
+	const facebook_url = researcher_urls.find((url) => hostMatches(url, "facebook.com", "fb.com"));
+	const profile_url = researcher_urls.find((url) =>
+		!hostMatches(url, "scholar.google.", "researchgate.net", "scopus.com", "linkedin.com", "facebook.com", "fb.com"),
+	);
+	const country = countryFromIsoCode(best?.organization?.address?.country)
+		?? countryFromIsoCode(person?.addresses?.address?.[0]?.country?.value);
 
 	return {
 		orcid: id,
@@ -586,10 +593,14 @@ export async function fetchOrcidProfile(fetchProvider: ProviderFetch, id: string
 		department,
 		institution,
 		affiliation,
+		country,
 		email,
 		profile_url,
 		scholar_url,
 		researchgate_url,
+		scopus_url,
+		linkedin_url,
+		facebook_url,
 		bio,
 		summary,
 		research_interests: keywords.length ? keywords.join(", ") : undefined,
@@ -605,6 +616,7 @@ export async function fetchOrcidCollaborator(fetchProvider: ProviderFetch, id: s
 		orcid: profile.orcid,
 		name: profile.name,
 		affiliation: profile.affiliation,
+		country: profile.country,
 		summary: profile.summary,
 		website_url: profile.orcid_url,
 		researcher_urls: profile.researcher_urls,
