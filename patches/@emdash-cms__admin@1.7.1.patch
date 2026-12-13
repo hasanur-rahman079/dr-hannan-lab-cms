@@ -1,5 +1,5 @@
 diff --git a/dist/App-CpdiRFzC.js b/dist/App-CpdiRFzC.js
-index 38cab1af729f7c43e538b8e6c38d5de6ba434922..6bb88ea0abd9440a8d6f4d603a8d04d69bb659d1 100644
+index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491eddebad43589 100644
 --- a/dist/App-CpdiRFzC.js
 +++ b/dist/App-CpdiRFzC.js
 @@ -1,3 +1,4 @@
@@ -7,7 +7,17 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..6bb88ea0abd9440a8d6f4d603a8d04d6
  import { _ as parseApiResponse, a as fetchPlugins, c as updatePluginSettings, d as apiFetch, f as fetchAuthMode, g as onForbiddenResponse, h as isTerminalRequestError, i as fetchPluginSettings, l as API_BASE, m as isListConflict, n as enablePlugin, p as fetchManifest, r as fetchPlugin, s as setPluginMcpEnabled, t as disablePlugin, u as ApiResponseError, v as throwResponseError } from "./plugins-DsI3SkAG.js";
  import { a as waitForDateLocale, i as useDateLocale, n as useLocale, r as getLoadedDateLocale, t as LocaleDirectionProvider } from "./LocaleDirectionProvider-CLmbmKde.js";
  import { SUPPORTED_LOCALES, getLocaleDir, getLocaleLabel } from "./locales/config.js";
-@@ -56321,15 +56322,23 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
+@@ -56269,7 +56270,8 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
+ 			}
+ 		})();
+ 	};
+-	const colSpan = (i18n$11 ? 5 : 4) + listColumns.length + extensionColumns.length + (bulkEnabled ? 1 : 0);
++	const showCategoryColumn = collection === "posts" && bulkTagTaxonomies.some((taxonomy) => taxonomy.name === "category");
++	const colSpan = (i18n$11 ? 5 : 4) + listColumns.length + (showCategoryColumn ? 1 : 0) + extensionColumns.length + (bulkEnabled ? 1 : 0);
+ 	const trashColSpan = i18n$11 ? 4 : 3;
+ 	const titleSortField = titleField ?? "title";
+ 	const dateSortField = dateField ?? "updatedAt";
+@@ -56321,15 +56323,23 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
  						onChange: onLocaleChange,
  						size: "sm"
  					})]
@@ -40,7 +50,56 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..6bb88ea0abd9440a8d6f4d603a8d04d6
  				})]
  			}),
  			/* @__PURE__ */ jsx(Tabs, {
-@@ -57556,6 +57565,17 @@ function ContentListCustomCell({ column, value }) {
+@@ -56569,6 +56579,7 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
+ 					onClose: () => setBulkTagOpen(false),
+ 					onClosed: () => setBulkTagSelection(null),
+ 					onApplied: (results) => {
++						void queryClient.invalidateQueries({ queryKey: ["entry-terms", collection] });
+ 						setSelectedIds(new Set(results.flatMap((result) => (result.status === "failed" || result.status === "unmatched") && "id" in result.input ? [result.input.id] : [])));
+ 					}
+ 				}),
+@@ -56602,6 +56613,11 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
+ 							...tertiaryColumn,
+ 							children: column.label
+ 						}, column.slug)),
++						showCategoryColumn && /* @__PURE__ */ jsx("th", {
++							scope: "col",
++							...tertiaryColumn,
++							children: "Category"
++						}),
+ 						/* @__PURE__ */ jsx(SortableTh, {
+ 							field: "status",
+ 							sort,
+@@ -56710,6 +56726,7 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
+ 							titleField,
+ 							dateField,
+ 							listColumns,
++							showCategoryColumn,
+ 							selectable: bulkEnabled,
+ 							selected: selectedIds.has(item.id),
+ 							onToggleSelect: toggleOne,
+@@ -57357,7 +57374,7 @@ function renderItemCount({ searchQuery, filteredCount, total, hasMore, serverSea
+ 		}
+ 	});
+ }
+-function ContentListItem({ item, visibleItems, collection, onDelete, onDuplicate, showLocale, i18n, basePath, urlPattern, titleField, dateField, listColumns, selectable, selected, onToggleSelect, extensionColumns }) {
++function ContentListItem({ item, visibleItems, collection, onDelete, onDuplicate, showLocale, i18n, basePath, urlPattern, titleField, dateField, listColumns, showCategoryColumn, selectable, selected, onToggleSelect, extensionColumns }) {
+ 	const { _: _t5, i18n: lingui } = useLingui();
+ 	const title = getEntryTitle(item, titleField);
+ 	let configuredDate = null;
+@@ -57409,6 +57426,11 @@ function ContentListItem({ item, visibleItems, collection, onDelete, onDuplicate
+ 				column,
+ 				value: item.data[column.slug]
+ 			}, column.slug)),
++			showCategoryColumn && /* @__PURE__ */ jsx(PostCategoryCell, {
++				collection,
++				entryId: item.id,
++				locale: item.locale
++			}),
+ 			/* @__PURE__ */ jsx("td", {
+ 				...tertiaryColumn,
+ 				children: statusBadge
+@@ -57556,6 +57578,17 @@ function ContentListCustomCell({ column, value }) {
  			message: "Yes"
  		})
  	});
@@ -58,7 +117,45 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..6bb88ea0abd9440a8d6f4d603a8d04d6
  	return /* @__PURE__ */ jsx("td", {
  		className: "max-w-48",
  		...tertiaryColumn,
-@@ -75549,6 +75569,56 @@ function RequireAdmin({ children }) {
+@@ -57566,6 +57599,37 @@ function ContentListCustomCell({ column, value }) {
+ 		})
+ 	});
+ }
++function PostCategoryCell({ collection, entryId, locale }) {
++	const { data, isLoading } = useQuery({
++		queryKey: [
++			"entry-terms",
++			collection,
++			entryId,
++			"category",
++			locale
++		],
++		queryFn: () => fetchEntryTerms(collection, entryId, "category"),
++		enabled: !!entryId
++	});
++	const terms = data?.terms ?? [];
++	return /* @__PURE__ */ jsx("td", {
++		className: "max-w-56",
++		...tertiaryColumn,
++		children: isLoading ? /* @__PURE__ */ jsx("span", {
++			className: "text-kumo-subtle",
++			children: "…"
++		}) : terms.length > 0 ? /* @__PURE__ */ jsx("div", {
++			className: "flex flex-wrap gap-1",
++			children: terms.map((term) => /* @__PURE__ */ jsx(Badge, {
++				variant: "secondary",
++				children: term.label
++			}, term.id))
++		}) : /* @__PURE__ */ jsx("span", {
++			className: "text-kumo-subtle",
++			children: "Uncategorized"
++		})
++	});
++}
+ function formatListColumnValue(column, value, { emptyLabel, falseLabel, locale, trueLabel }) {
+ 	if (value === null || value === void 0 || value === "") return emptyLabel;
+ 	const optionLabel = (optionValue) => {
+@@ -75549,6 +75613,56 @@ function RequireAdmin({ children }) {
  }
  
  //#endregion
@@ -115,7 +212,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..6bb88ea0abd9440a8d6f4d603a8d04d6
  //#region src/components/SandboxedPluginPage.tsx
  /**
  * SandboxedPluginPage
-@@ -75556,8 +75626,9 @@ function RequireAdmin({ children }) {
+@@ -75556,8 +75670,9 @@ function RequireAdmin({ children }) {
  * Renders a plugin's admin page using Block Kit. Sends page_load/block_action/form_submit
  * interactions to the plugin's admin route and renders the returned blocks.
  */
@@ -126,7 +223,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..6bb88ea0abd9440a8d6f4d603a8d04d6
  	const [blocks, setBlocks] = useState([]);
  	const [loading, setLoading] = useState(true);
  	const [pending, setPending] = useState(false);
-@@ -75616,6 +75687,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75616,6 +75731,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  				message: "Failed to communicate with plugin"
  			}));
  		} finally {
@@ -134,7 +231,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..6bb88ea0abd9440a8d6f4d603a8d04d6
  			if (generation === requestGeneration.current) {
  				if (showLoading) setLoading(false);
  				setPending(false);
-@@ -75624,6 +75696,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75624,6 +75740,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  	}, [
  		page,
  		pluginId,
@@ -142,7 +239,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..6bb88ea0abd9440a8d6f4d603a8d04d6
  		_t
  	]);
  	useEffect(() => {
-@@ -75637,8 +75710,8 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75637,8 +75754,8 @@ function SandboxedPluginPage({ pluginId, page }) {
  		};
  	}, [sendInteraction, page]);
  	const handleAction = useCallback((interaction) => {
@@ -153,7 +250,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..6bb88ea0abd9440a8d6f4d603a8d04d6
  	if (loading) return /* @__PURE__ */ jsx("div", {
  		className: "flex items-center justify-center py-16",
  		children: /* @__PURE__ */ jsx(Loader, {
-@@ -75666,7 +75739,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75666,7 +75783,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  		})
  	});
  	return /* @__PURE__ */ jsxs("div", {
@@ -162,7 +259,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..6bb88ea0abd9440a8d6f4d603a8d04d6
  		children: [
  			toast && /* @__PURE__ */ jsx("div", {
  				className: `fixed end-4 top-4 z-50 rounded-lg border px-4 py-3 text-sm shadow-lg ${toast.type === "success" ? "border-kumo-success/50 bg-kumo-success-tint text-kumo-success" : toast.type === "error" ? "border-kumo-danger/50 bg-kumo-danger/10 text-kumo-danger" : "border-kumo-info/50 bg-kumo-info-tint text-kumo-info"}`,
-@@ -75674,6 +75747,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75674,6 +75791,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  			}),
  			/* @__PURE__ */ jsx("div", {
  				"aria-busy": pending || void 0,
@@ -170,7 +267,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..6bb88ea0abd9440a8d6f4d603a8d04d6
  				className: pending ? "opacity-60 transition-opacity" : "transition-opacity",
  				children: /* @__PURE__ */ jsx(BlockRenderer, {
  					blocks,
-@@ -102743,9 +102817,19 @@ function PluginPage() {
+@@ -102743,9 +102861,19 @@ function PluginPage() {
  	const pagePath = "/" + (_splat || "");
  	const PluginComponent = usePluginPage(pluginId, pagePath);
  	if (PluginComponent) return /* @__PURE__ */ jsx(PluginComponent, {});

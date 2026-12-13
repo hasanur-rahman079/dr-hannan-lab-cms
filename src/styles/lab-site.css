@@ -742,6 +742,38 @@ details[open] > .disclosure-summary > .site-icon {
   border-radius: .3rem;
 }
 
+.post-terms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .55rem;
+  margin-block-start: .85rem;
+}
+
+.post-term-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2rem;
+  padding: .2rem .65rem;
+  border: 1px solid #a6b6a6;
+  border-radius: .25rem;
+  font-size: .82rem;
+  font-weight: 600;
+  color: #284f3d;
+  text-decoration: none;
+}
+
+.post-term-link:hover {
+  background: #eaf0e4;
+  text-decoration: underline;
+}
+
+.post-term-link--tag {
+  border-color: var(--line);
+  color: var(--muted);
+  font-weight: 500;
+}
+
 .site-footer {
   border-block-start: 1px solid var(--line);
 }

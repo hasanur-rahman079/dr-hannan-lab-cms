@@ -46,11 +46,11 @@ Astro prints the local URL in the terminal. Open the EmDash admin interface from
 
 The EmDash seed file defines these collections:
 
+- Posts (News, Categories & Tags)
 - Research Areas
 - Publications
 - Research Projects
 - Lab Members
-- Lab News
 - Lab Collaborators
 
 The FBBL seed includes branding, Professor Hannan’s profile, research areas, projects, selected publications, news, and collaborators. Edit the lab name and introduction in EmDash Site Settings using the title and tagline fields. The public directory pages display published entries from their corresponding collections. Manage both current members and alumni in **Lab Members** using the **Lab status** field (`Active` or `Alumni`), which also appears as a column in the Lab Members list.
@@ -67,7 +67,9 @@ The nightly job runs at 02:15 Bangladesh time (20:15 UTC) using the published in
 
 Write the preview in Short description for a research area or Summary for a project. Use Details for the full rich-text entry. The Research page lists all published areas and projects, each with its own detail page. The homepage highlights the first three areas by display order.
 
-In Lab News, use Summary for the listing and Article body for the full story. Each published item has its own page. Add a Featured image or Related link when needed.
+Manage lab news and updates under **Posts** in EmDash (using Categories and Tags, shown directly in the Posts list). Use **Excerpt** for the listing summary, **Content** for the full story, and **Related link** for external coverage. The public `/posts` and `/posts/[slug]` pages (as well as `/category/[slug]` and `/tag/[slug]`) display published posts, and `/news` redirects to `/posts`.
+
+To consolidate **Lab News** into **Posts** on an existing SQLite site, run `node scripts/migrate-lab-news-to-posts.mjs ./data.db`. It adds the optional `link_url` field to **Posts**, sets `dateField` to native `publishedAt`, creates any missing starter categories, migrates **Lab News** entries into **Posts** (preserving `published_on` in `publishedAt`), removes any leftover `published_on` field on **Posts**, unpublishes the starter `welcome` post if still published, and hides **Lab News** from the sidebar.
 
 In EmDash, open **Publications** and select **Import publications** beside **Add New**. Enter a DOI to create one draft, or use the ORCID iD from the published professor profile to import a bibliography. Run the ORCID import again to find new works. Imported records are drafts until an editor publishes them. Existing citations are skipped, and the editor checks for an existing DOI or serial number when saving. The importer assigns the next available serial number, which you can edit. ISSN identifies the journal and can repeat across publications. You can also open the importer from the sidebar.
 
@@ -79,7 +81,7 @@ Crossref and DataCite supply citation details for DOI records when available. OR
 
 Keep the Node server running for EmDash to run the job on schedule. To pause automatic imports, disable **Nightly ORCID import** under **Plugins**. The manual importer is managed separately.
 
-For an existing database, run `pnpm exec emdash seed seed/seed.json --no-content` to add missing directory collections while preserving existing content and schema definitions. Add `image` (Image) to Research Areas and `featured_image` (Image) to Lab News if those fields are absent.
+For an existing database, run `pnpm exec emdash seed seed/seed.json --no-content` to add missing directory collections while preserving existing content and schema definitions. Add `image` (Image) to Research Areas if that field is absent.
 
 To enable publication imports on an existing database, add these optional fields to Publications in EmDash Content Types:
 
@@ -94,8 +96,6 @@ To enable publication imports on an existing database, add these optional fields
 | `issn` | Journal ISSN | Text (single line) |
 
 To enable research detail editing on an existing database, add the `details` (Rich Text) field to both research collections and set their URL patterns to `/research/areas/{slug}` and `/research/projects/{slug}` respectively. Enable drafts, revisions, and preview in both collections for the editor preview workflow.
-
-For news detail editing, add the `content` field to Lab News as Rich Text with the label Article body. Set its URL pattern to `/news/{slug}` and enable drafts, revisions, and preview.
 
 On older FBBL installations, unpublish the former related-interest entries (`research-1` through `research-5`) if they are still published.
 

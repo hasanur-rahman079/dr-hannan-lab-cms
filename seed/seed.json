@@ -16,6 +16,7 @@
       "label": "Posts",
       "labelSingular": "Post",
       "urlPattern": "/posts/{slug}",
+      "dateField": "publishedAt",
       "supports": [
         "drafts",
         "revisions",
@@ -46,6 +47,11 @@
           "slug": "excerpt",
           "label": "Excerpt",
           "type": "text"
+        },
+        {
+          "slug": "link_url",
+          "label": "Related link",
+          "type": "url"
         }
       ]
     },
@@ -380,46 +386,6 @@
       "label": "Lab Members"
     },
     {
-      "slug": "lab_news",
-      "urlPattern": "/news/{slug}",
-      "supports": ["drafts", "revisions", "preview"],
-      "fields": [
-        {
-          "slug": "title",
-          "label": "Headline",
-          "type": "string",
-          "required": true,
-          "searchable": true
-        },
-        {
-          "slug": "summary",
-          "label": "Summary",
-          "type": "text"
-        },
-        {
-          "slug": "content",
-          "label": "Article body",
-          "type": "portableText"
-        },
-        {
-          "slug": "published_on",
-          "label": "Published date",
-          "type": "string"
-        },
-        {
-          "slug": "link_url",
-          "label": "Related link",
-          "type": "url"
-        },
-        {
-          "slug": "featured_image",
-          "label": "Featured image",
-          "type": "image"
-        }
-      ],
-      "label": "Lab News"
-    },
-    {
       "slug": "lab_collaborators",
       "label": "Lab Collaborators",
       "labelSingular": "Collaborator",
@@ -478,6 +444,14 @@
         {
           "slug": "updates",
           "label": "Updates"
+        },
+        {
+          "slug": "press-coverage",
+          "label": "Press coverage"
+        },
+        {
+          "slug": "events",
+          "label": "Events"
         }
       ]
     },
@@ -489,16 +463,7 @@
       "collections": [
         "posts"
       ],
-      "terms": [
-        {
-          "slug": "starter",
-          "label": "Starter"
-        },
-        {
-          "slug": "example",
-          "label": "Example"
-        }
-      ]
+      "terms": []
     }
   ],
   "menus": [
@@ -578,58 +543,32 @@
     ],
     "posts": [
       {
-        "id": "post-1",
-        "slug": "welcome",
+        "id": "hannan-in-2026-citation-list",
+        "slug": "hannan-in-2026-citation-list",
         "status": "published",
         "data": {
-          "title": "Welcome",
-          "excerpt": "Your first post. Replace this with your own content.",
-          "content": [
-            {
-              "_type": "block",
-              "style": "normal",
-              "children": [
-                {
-                  "_type": "span",
-                  "text": "This is a starter post. The templates in this project show the basic patterns for querying and rendering EmDash content. Replace them with your own design.",
-                  "_key": "k1"
-                }
-              ],
-              "_key": "k0"
-            },
-            {
-              "_type": "block",
-              "style": "h2",
-              "children": [
-                {
-                  "_type": "span",
-                  "text": "What to do next",
-                  "_key": "k3"
-                }
-              ],
-              "_key": "k2"
-            },
-            {
-              "_type": "block",
-              "style": "normal",
-              "children": [
-                {
-                  "_type": "span",
-                  "text": "Open the admin panel to add content, or edit the Astro pages in src/pages to change how content is displayed.",
-                  "_key": "k5"
-                }
-              ],
-              "_key": "k4"
-            }
-          ]
+          "title": "BSS reports Professor Hannan’s inclusion in 2026 citation list",
+          "excerpt": "Bangladesh Sangbad Sangstha named Professor Hannan among 16 Bangladesh Agricultural University researchers included in an international list based on citation impact in 2025.",
+          "link_url": "https://www.bssnews.net/news/432624"
         },
         "taxonomies": {
           "category": [
-            "general"
-          ],
-          "tag": [
-            "starter",
-            "example"
+            "press-coverage"
+          ]
+        }
+      },
+      {
+        "id": "bau-seaweed-research-workshop",
+        "slug": "bau-seaweed-research-workshop",
+        "status": "published",
+        "data": {
+          "title": "BAU workshop highlights seaweed research for crop resilience",
+          "excerpt": "A January workshop at Bangladesh Agricultural University presented research on seaweed-based biostimulants. Professor Hannan is part of the team studying their use on wheat.",
+          "link_url": "https://www.bssnews.net/news/349259"
+        },
+        "taxonomies": {
+          "category": [
+            "events"
           ]
         }
       }
@@ -846,30 +785,6 @@
           "role": "Professor",
           "email": "hannanbmb@bau.edu.bd",
           "profile_url": "https://bmb.bau.edu.bd/profile/BMB1010"
-        }
-      }
-    ],
-    "lab_news": [
-      {
-        "id": "hannan-in-2026-citation-list",
-        "slug": "hannan-in-2026-citation-list",
-        "status": "published",
-        "data": {
-          "title": "BSS reports Professor Hannan’s inclusion in 2026 citation list",
-          "summary": "Bangladesh Sangbad Sangstha named Professor Hannan among 16 Bangladesh Agricultural University researchers included in an international list based on citation impact in 2025.",
-          "published_on": "2026-10-08",
-          "link_url": "https://www.bssnews.net/news/432624"
-        }
-      },
-      {
-        "id": "bau-seaweed-research-workshop",
-        "slug": "bau-seaweed-research-workshop",
-        "status": "published",
-        "data": {
-          "title": "BAU workshop highlights seaweed research for crop resilience",
-          "summary": "A January workshop at Bangladesh Agricultural University presented research on seaweed-based biostimulants. Professor Hannan is part of the team studying their use on wheat.",
-          "published_on": "2026-01-08",
-          "link_url": "https://www.bssnews.net/news/349259"
         }
       }
     ],

@@ -1,70 +1,64 @@
 ---
-import { getEmDashCollection, getTermsForEntries } from "emdash";
-import { Image } from "emdash/ui";
-import Base from "../../layouts/Base.astro";
+import { getEmDashCollection, getTaxonomyTermsWithCacheHint } from "emdash";
+import Icon from "../../components/Icon.astro";
+import PostFeed from "../../components/PostFeed.astro";
+import LabLayout from "../../layouts/LabLayout.astro";
+import { buildPostFeedItems } from "../../utils/lab-content";
 
 const cursor = Astro.url.searchParams.get("cursor") || undefined;
-const {
-	entries: posts,
-	cacheHint,
-	nextCursor,
-} = await getEmDashCollection("posts", {
-	orderBy: { published_at: "desc" },
-	limit: 20,
-	cursor,
-});
-if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+const [postsResult, categoriesResult] = await Promise.all([
+  getEmDashCollection("posts", {
+    status: "published",
+    orderBy: { published_at: "desc" },
+    limit: 20,
+    cursor,
+  }),
+  getTaxonomyTermsWithCacheHint("category", { includeCounts: false }),
+]);
+if (Astro.cache?.enabled) {
+  Astro.cache.set(postsResult.cacheHint);
+  Astro.cache.set(categoriesResult.cacheHint);
+}
 
-// Single batched query for tags across every post, instead of calling
-// getEntryTerms() per post (which would be N round-trips).
-const tagsByEntry = await getTermsForEntries(
-	"posts",
-	posts.map((p) => p.data.id),
-	"tag",
-);
-const postsWithTags = posts.map((post) => ({
-	post,
-	tags: tagsByEntry.get(post.data.id) ?? [],
-}));
+const items = await buildPostFeedItems(postsResult.entries);
+const categories = categoriesResult.data;
+const nextCursor = postsResult.nextCursor;
 ---
 
-<Base title="All Posts">
-	<h1>Posts</h1>
+<LabLayout title="News & Posts" description="Research milestones, events, and public coverage of the lab’s work.">
+  <div class="wrap section page-content">
+    {categories.length > 0 && (
+      <nav class="year-nav" aria-label="Categories">
+        <p>Categories:</p>
+        <ul>
+          {categories.map((category) => (
+            <li><a href={`/category/${encodeURIComponent(category.slug)}`}>{category.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+    )}
 
-	{
-		postsWithTags.length === 0 ? (
-			<p>No posts yet.</p>
-		) : (
-			<ul>
-				{postsWithTags.map(({ post, tags }) => (
-					<li>
-						<a href={`/posts/${post.id}`}>
-							{post.data.featured_image && (
-								<div {...post.edit.featured_image}><Image image={post.data.featured_image} /></div>
-							)}
-							<h2 {...post.edit.title}>{post.data.title}</h2>
-						</a>
-						{post.data.excerpt && <p {...post.edit.excerpt}>{post.data.excerpt}</p>}
-						{tags.length > 0 && (
-							<div>
-								{tags.map((t) => (
-									<a href={`/tag/${t.slug}`}>{t.label}</a>
-								))}
-							</div>
-						)}
-					</li>
-				))}
-			</ul>
-		)
-	}
-	<nav aria-label="Pagination">
-		{cursor && <a href="/posts">First page</a>}
-		{
-			nextCursor && (
-				<a href={`/posts?cursor=${encodeURIComponent(nextCursor)}`}>
-					Next page
-				</a>
-			)
-		}
-	</nav>
-</Base>
+    {items.length > 0 ? (
+      <section aria-labelledby="posts-heading">
+        <div class="section-heading"><h2 id="posts-heading">Latest updates</h2></div>
+        <PostFeed items={items} />
+      </section>
+    ) : (
+      <div class="empty-state">
+        <h2>No news updates yet</h2>
+        <a class="line-link" href="/research">Explore the lab’s research <Icon name="next" /></a>
+      </div>
+    )}
+
+    {(cursor || nextCursor) && (
+      <nav class="entry-actions" aria-label="Pagination">
+        {cursor && <a class="line-link" href="/posts"><Icon name="back" /> First page</a>}
+        {nextCursor && (
+          <a class="line-link" href={`/posts?cursor=${encodeURIComponent(nextCursor)}`}>
+            Next page <Icon name="next" />
+          </a>
+        )}
+      </nav>
+    )}
+  </div>
+</LabLayout>

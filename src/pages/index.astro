@@ -8,7 +8,7 @@ import {
 import { PortableText } from "emdash/ui";
 import ResearchCards from "../components/ResearchCards.astro";
 import LabLayout from "../layouts/LabLayout.astro";
-import { inDisplayOrder, isActiveMember, newsDate, newsDetailHref, projectMetadata, researchDetailHref } from "../utils/lab-content";
+import { inDisplayOrder, isActiveMember, postDate, postDetailHref, projectMetadata, researchDetailHref } from "../utils/lab-content";
 import { FBBL_SITE_TITLE, resolveStarterSiteIdentity } from "../utils/site-identity";
 import "../styles/lab-home.css";
 
@@ -27,10 +27,9 @@ const [settings, profiles, areas, papers, projects, members, news] = await Promi
     limit: 3,
   }),
   getEmDashCollection("lab_members", { status: "published" }),
-  getEmDashCollection("lab_news", {
+  getEmDashCollection("posts", {
     status: "published",
     orderBy: { published_at: "desc" },
-    limit: 3,
   }),
 ]);
 
@@ -52,8 +51,9 @@ const hasContact = Boolean(profile?.email || profile?.institution_url || profile
 const imageDir = "/images/fbbl";
 const featuredAreas = inDisplayOrder(areas.entries).slice(0, 3);
 const updates = news.entries
-  .map(({ data }) => ({ data, href: newsDetailHref(data.slug), ...newsDate(data) }))
-  .toSorted((a, b) => b.timestamp - a.timestamp);
+  .map(({ data }) => ({ data, href: postDetailHref(data.slug, data.id), ...postDate(data) }))
+  .toSorted((a, b) => b.timestamp - a.timestamp)
+  .slice(0, 3);
 ---
 
 <LabLayout description={description} image={new URL(imageDir + "/hero-1000.webp", Astro.url).href}>
@@ -177,14 +177,14 @@ const updates = news.entries
     <section id="news" class="wrap section" aria-labelledby="news-heading">
       <div class="section-heading">
         <h2 id="news-heading">Lab news</h2>
-        <a class="line-link" href="/news">All news <Icon name="next" /></a>
+        <a class="line-link" href="/posts">All news <Icon name="next" /></a>
       </div>
       <ul class="record-list">
         {updates.map(({ data, href, dateLabel, dateTime }) => (
           <li>
             <p class="record-meta">{dateTime ? <time datetime={dateTime}>{dateLabel}</time> : dateLabel}</p>
             <h3>{href ? <a href={href}>{data.title} <Icon name="next" /></a> : data.title}</h3>
-            {data.summary && <p>{data.summary}</p>}
+            {data.excerpt && <p>{data.excerpt}</p>}
           </li>
         ))}
       </ul>

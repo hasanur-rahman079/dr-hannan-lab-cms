@@ -1,0 +1,56 @@
+---
+import type { TaxonomyTerm } from "emdash";
+import { Image } from "emdash/ui";
+import type { Post } from "../../emdash-env";
+import Icon from "./Icon.astro";
+
+interface PostFeedItem {
+  data: Post;
+  href?: string;
+  categories: TaxonomyTerm[];
+  tags: TaxonomyTerm[];
+  dateLabel?: string;
+  dateTime?: string;
+}
+
+interface Props {
+  items: PostFeedItem[];
+}
+
+const { items } = Astro.props;
+---
+
+<ul class="news-feed">
+  {items.map(({ data, href, categories, tags, dateLabel, dateTime }) => (
+    <li>
+      <article class="news-entry">
+        {data.featured_image && (
+          <Image image={data.featured_image} placeholder={false} />
+        )}
+        <div>
+          {(dateLabel || categories.length > 0) && (
+            <p class="record-meta">
+              {dateLabel && (dateTime ? <time datetime={dateTime}>{dateLabel}</time> : dateLabel)}
+              {dateLabel && categories.length > 0 && " · "}
+              {categories.map((category, index) => (
+                <>
+                  {index > 0 && ", "}
+                  <a href={`/category/${encodeURIComponent(category.slug)}`}>{category.label}</a>
+                </>
+              ))}
+            </p>
+          )}
+          <h3>{href ? <a href={href}>{data.title} <Icon name="next" /></a> : data.title}</h3>
+          {data.excerpt && <p class="entry-description">{data.excerpt}</p>}
+          {tags.length > 0 && (
+            <div class="post-terms" aria-label="Tags">
+              {tags.map((tag) => (
+                <a class="post-term-link post-term-link--tag" href={`/tag/${encodeURIComponent(tag.slug)}`}>#{tag.label}</a>
+              ))}
+            </div>
+          )}
+        </div>
+      </article>
+    </li>
+  ))}
+</ul>

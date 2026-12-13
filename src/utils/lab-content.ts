@@ -1,3 +1,6 @@
+import { getTermsForEntries } from "emdash";
+import type { Post } from "../../emdash-env";
+
 export function inDisplayOrder<T extends { data: { display_order?: number } }>(entries: T[]) {
 	return entries.toSorted((a, b) =>
 		(a.data.display_order ?? Infinity) - (b.data.display_order ?? Infinity)
@@ -18,8 +21,29 @@ export function researchDetailHref(kind: "areas" | "projects", slug: string | nu
 	return slug ? `/research/${kind}/${encodeURIComponent(slug)}` : undefined;
 }
 
-export function newsDetailHref(slug: string | null) {
-	return slug ? `/news/${encodeURIComponent(slug)}` : undefined;
+export function postDetailHref(slug: string | null, id?: string) {
+	const target = slug || id;
+	return target ? `/posts/${encodeURIComponent(target)}` : undefined;
+}
+
+/** Batch-load category and tag terms for post listings and sort newest-first. */
+export async function buildPostFeedItems(entries: { data: Post }[]) {
+	const ids = entries.map(({ data }) => data.id);
+	const [categoriesByEntry, tagsByEntry] = ids.length > 0
+		? await Promise.all([
+			getTermsForEntries("posts", ids, "category"),
+			getTermsForEntries("posts", ids, "tag"),
+		])
+		: [new Map(), new Map()];
+	return entries
+		.map(({ data }) => ({
+			data,
+			href: postDetailHref(data.slug, data.id),
+			categories: categoriesByEntry.get(data.id) ?? [],
+			tags: tagsByEntry.get(data.id) ?? [],
+			...postDate(data),
+		}))
+		.toSorted((a, b) => b.timestamp - a.timestamp);
 }
 
 export function projectMetadata(project: {
@@ -52,15 +76,12 @@ export function formatCalendarDate(value: unknown) {
 	return date && calendarDateFormatter.format(date);
 }
 
-export function newsDate(data: { published_on?: string; publishedAt: Date | null; createdAt: Date }) {
-	const reported = data.published_on?.trim();
-	const parsed = parseCalendarDate(reported);
-	const date = parsed ?? new Date(data.publishedAt ?? data.createdAt);
-	const useFormattedDate = parsed || !reported;
+export function postDate(data: { publishedAt: Date | null; createdAt: Date }) {
+	const date = new Date(data.publishedAt ?? data.createdAt);
 
 	return {
 		timestamp: date.getTime(),
-		dateTime: useFormattedDate ? date.toISOString().slice(0, 10) : undefined,
-		dateLabel: useFormattedDate ? calendarDateFormatter.format(date) : reported,
+		dateTime: date.toISOString().slice(0, 10),
+		dateLabel: calendarDateFormatter.format(date),
 	};
 }
