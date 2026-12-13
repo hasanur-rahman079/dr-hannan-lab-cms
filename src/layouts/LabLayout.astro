@@ -1,7 +1,8 @@
 ---
 import Icon from "../components/Icon.astro";
+import { inDisplayOrder, isNavPage, pageHref } from "../utils/lab-content";
 import { getPrincipalInvestigator } from "../utils/principal-investigator";
-import { getSiteSettingsWithCacheHint } from "emdash";
+import { getEmDashCollection, getSiteSettingsWithCacheHint } from "emdash";
 import { createPublicPageContext } from "emdash/page";
 import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "emdash/ui";
 import { FBBL_SITE_TITLE, resolveStarterSiteIdentity } from "../utils/site-identity";
@@ -16,13 +17,15 @@ interface Props {
 }
 
 const { title, description, image, content } = Astro.props;
-const [settings, profiles] = await Promise.all([
+const [settings, profiles, pagesResult] = await Promise.all([
   getSiteSettingsWithCacheHint(),
   getPrincipalInvestigator(),
+  getEmDashCollection("pages", { status: "published" }),
 ]);
 if (Astro.cache?.enabled) {
   Astro.cache.set(settings.cacheHint);
   Astro.cache.set(profiles.cacheHint);
+  Astro.cache.set(pagesResult.cacheHint);
 }
 
 const { siteTitle, siteLogo, fallbackFavicon } = resolveStarterSiteIdentity(settings.data);
@@ -40,6 +43,10 @@ const nav = [
   { label: "Alumni", href: "/alumni" },
   { label: "Collaborators", href: "/collaborators" },
 ];
+const morePages = inDisplayOrder(
+  pagesResult.entries.filter(({ data }) => Boolean(data.slug) && isNavPage(data)),
+).map(({ data }) => ({ label: data.title, href: pageHref(data.slug)! }));
+const isMoreActive = morePages.some(({ href }) => currentPath === href);
 
 const page = createPublicPageContext({
   Astro,
@@ -82,6 +89,22 @@ const page = createPublicPageContext({
             {nav.map(({ label, href }) => (
               <li><a href={href} aria-current={currentPath === href ? "page" : currentPath.startsWith(href + "/") ? "location" : undefined}>{label}</a></li>
             ))}
+            {morePages.length > 0 && (
+              <li>
+                <details class="nav-dropdown" data-nav-dropdown>
+                  <summary class="disclosure-summary nav-dropdown-trigger" aria-current={isMoreActive ? "location" : undefined}>
+                    More <Icon name="disclosure" />
+                  </summary>
+                  <ul class="nav-dropdown-menu" aria-label="More pages">
+                    {morePages.map(({ label, href }) => (
+                      <li>
+                        <a href={href} aria-current={currentPath === href ? "page" : undefined}>{label}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            )}
             {hasContact && <li><a class="nav-contact" href={currentPath === "/" ? "#contact" : "/#contact"}>Contact <Icon name="next" /></a></li>}
           </ul>
         </nav>
@@ -110,5 +133,31 @@ const page = createPublicPageContext({
       </div>
     </footer>
     <EmDashBodyEnd page={page} />
+    {morePages.length > 0 && (
+      <script is:inline>
+        (() => {
+          const dropdowns = Array.from(document.querySelectorAll("[data-nav-dropdown]"));
+          if (!dropdowns.length) return;
+          document.addEventListener("click", (event) => {
+            for (const dropdown of dropdowns) {
+              if (dropdown.open && !dropdown.contains(event.target)) dropdown.open = false;
+            }
+          });
+          document.addEventListener("keydown", (event) => {
+            if (event.key !== "Escape") return;
+            for (const dropdown of dropdowns) {
+              if (!dropdown.open) continue;
+              dropdown.open = false;
+              dropdown.querySelector("summary")?.focus();
+            }
+          });
+          for (const dropdown of dropdowns) {
+            dropdown.addEventListener("focusout", (event) => {
+              if (event.relatedTarget && !dropdown.contains(event.relatedTarget)) dropdown.open = false;
+            });
+          }
+        })();
+      </script>
+    )}
   </body>
 </html>

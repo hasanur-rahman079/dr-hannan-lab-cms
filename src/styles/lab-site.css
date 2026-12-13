@@ -176,9 +176,57 @@ body > main {
 .site-nav a:hover,
 .site-nav a[aria-current="page"],
 .site-nav a[aria-current="location"],
+.site-nav .nav-dropdown-trigger:hover,
+.site-nav .nav-dropdown-trigger[aria-current="location"],
 .hero-link:hover,
 .site-footer a:hover {
   text-decoration: underline;
+}
+
+.nav-dropdown {
+  position: relative;
+}
+
+.nav-dropdown-trigger {
+  min-block-size: 2.75rem;
+  gap: .35rem;
+  font-size: .93rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.site-nav .nav-dropdown-menu {
+  position: absolute;
+  inset-block-start: calc(100% + .25rem);
+  inset-inline-end: 0;
+  z-index: 30;
+  display: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-inline-size: 13rem;
+  max-inline-size: min(18rem, calc(100vw - 2rem));
+  padding: .35rem;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  box-shadow: 0 .6rem 1.4rem rgb(16 47 40 / .1);
+}
+
+.nav-dropdown[open] > .nav-dropdown-menu {
+  display: flex;
+}
+
+.site-nav .nav-dropdown-menu a {
+  inline-size: 100%;
+  padding: .35rem .7rem;
+  border-radius: .25rem;
+}
+
+.site-nav .nav-dropdown-menu a:hover,
+.site-nav .nav-dropdown-menu a[aria-current="page"] {
+  background: #eaf0e4;
 }
 
 .site-nav .nav-contact {
@@ -399,6 +447,11 @@ details[open] > .disclosure-summary > .site-icon {
 
   .site-nav .nav-contact .site-icon {
     display: none;
+  }
+
+  .site-nav .nav-dropdown-menu {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
   }
 }
 

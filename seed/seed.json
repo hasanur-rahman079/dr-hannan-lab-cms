@@ -60,6 +60,9 @@
       "label": "Pages",
       "labelSingular": "Page",
       "urlPattern": "/{slug}",
+      "admin": {
+        "listColumns": ["show_in_nav"]
+      },
       "supports": [
         "drafts",
         "revisions",
@@ -76,10 +79,28 @@
           "searchable": true
         },
         {
+          "slug": "summary",
+          "label": "Summary (optional)",
+          "type": "text"
+        },
+        {
           "slug": "content",
           "label": "Content",
           "type": "portableText",
           "searchable": true
+        },
+        {
+          "slug": "show_in_nav",
+          "label": "Show in More menu",
+          "type": "boolean",
+          "defaultValue": true,
+          "indexed": true,
+          "translatable": false
+        },
+        {
+          "slug": "display_order",
+          "label": "Display order",
+          "type": "integer"
         }
       ]
     },
@@ -517,30 +538,7 @@
     }
   ],
   "content": {
-    "pages": [
-      {
-        "id": "about",
-        "slug": "about",
-        "status": "published",
-        "data": {
-          "title": "About",
-          "content": [
-            {
-              "_type": "block",
-              "style": "normal",
-              "children": [
-                {
-                  "_type": "span",
-                  "text": "This is the about page. Edit it in the admin panel or replace this template with your own design.",
-                  "_key": "k1"
-                }
-              ],
-              "_key": "k0"
-            }
-          ]
-        }
-      }
-    ],
+    "pages": [],
     "posts": [
       {
         "id": "hannan-in-2026-citation-list",

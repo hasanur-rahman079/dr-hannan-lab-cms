@@ -26,6 +26,15 @@ export function postDetailHref(slug: string | null, id?: string) {
 	return target ? `/posts/${encodeURIComponent(target)}` : undefined;
 }
 
+export function pageHref(slug: string | null) {
+	return slug ? `/${encodeURIComponent(slug)}` : undefined;
+}
+
+/** Include published pages in the header More menu unless explicitly unchecked. */
+export function isNavPage(page: { show_in_nav?: boolean | number | null }) {
+	return page.show_in_nav !== false && page.show_in_nav !== 0;
+}
+
 /** Batch-load category and tag terms for post listings and sort newest-first. */
 export async function buildPostFeedItems(entries: { data: Post }[]) {
 	const ids = entries.map(({ data }) => data.id);

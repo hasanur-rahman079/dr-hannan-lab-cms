@@ -47,6 +47,7 @@ Astro prints the local URL in the terminal. Open the EmDash admin interface from
 The EmDash seed file defines these collections:
 
 - Posts (News, Categories & Tags)
+- Pages (Custom pages at `/{slug}`)
 - Research Areas
 - Publications
 - Research Projects
@@ -68,6 +69,10 @@ The nightly job runs at 02:15 Bangladesh time (20:15 UTC) using the published in
 Write the preview in Short description for a research area or Summary for a project. Use Details for the full rich-text entry. The Research page lists all published areas and projects, each with its own detail page. The homepage highlights the first three areas by display order.
 
 Manage lab news and updates under **Posts** in EmDash (using Categories and Tags, shown directly in the Posts list). Use **Excerpt** for the listing summary, **Content** for the full story, and **Related link** for external coverage. The public `/posts` and `/posts/[slug]` pages (as well as `/category/[slug]` and `/tag/[slug]`) display published posts, and `/news` redirects to `/posts`.
+
+Create standalone general pages (such as *Lab Facilities*, *Join the Lab*, or *Resources*) under **Pages** in EmDash. Published pages are served at `/{slug}` and automatically appear in the header **More** dropdown (in **Display order**) whenever **Show in More menu** is enabled; uncheck **Show in More menu** to keep a published page unlisted by URL only.
+
+To add the custom **Pages** navigation fields on an existing SQLite site, run `node scripts/migrate-pages-nav.mjs ./data.db`. It adds `summary`, `show_in_nav`, and `display_order` to **Pages**, shows **Show in More menu** in the Pages list, backfills existing pages, and unpublishes the starter `about` placeholder if unmodified.
 
 To consolidate **Lab News** into **Posts** on an existing SQLite site, run `node scripts/migrate-lab-news-to-posts.mjs ./data.db`. It adds the optional `link_url` field to **Posts**, sets `dateField` to native `publishedAt`, creates any missing starter categories, migrates **Lab News** entries into **Posts** (preserving `published_on` in `publishedAt`), removes any leftover `published_on` field on **Posts**, unpublishes the starter `welcome` post if still published, and hides **Lab News** from the sidebar.
 

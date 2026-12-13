@@ -98,7 +98,10 @@ export interface Page {
   slug: string | null;
   status: string;
   title: string;
+  summary?: string;
   content?: PortableTextBlock[];
+  show_in_nav?: boolean;
+  display_order?: number;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
