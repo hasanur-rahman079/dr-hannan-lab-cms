@@ -5,6 +5,7 @@ import { getDb } from "emdash/runtime";
 import { parseCalendarDate } from "../utils/lab-content";
 import { findPrincipalInvestigator } from "../utils/principal-investigator";
 import { formatSyncDate } from "../utils/sync-date";
+import { fetchPubmed, parseBibtex, parsePubmedIds } from "./publication-batch-sources";
 import { fetchDoi, fetchOrcid, normalizeDoi, normalizeOrcid } from "./publication-metadata";
 import type { Citation } from "./publication-metadata";
 
@@ -103,10 +104,18 @@ export async function getProfileOrcid(content: ContentAccess, schema: NonNullabl
 	return normalizeOrcid(professor?.data.orcid_url);
 }
 
+const tabIndex: Record<"orcid" | "doi" | "pubmed" | "bibtex", number> = {
+	orcid: 0,
+	doi: 1,
+	pubmed: 2,
+	bibtex: 3,
+};
+
 function importScreen(
 	defaultOrcid: string,
 	sync: { manual: string | null; nightly: string | null; configuredOrcid: string },
 	result: Block[] = [],
+	activeTab = 0,
 ): BlockResponse {
 	const feedback = result.find((block) => block.type === "banner");
 	return {
@@ -128,26 +137,58 @@ function importScreen(
 			},
 			...result,
 			{
-				type: "columns", block_id: "import-methods",
-				columns: [
-					[
-						{ type: "header", text: "Import by DOI" },
-						{ type: "context", text: "Look up the citation for one publication." },
-						{
-							type: "form", block_id: "doi-form",
-							fields: [{ type: "text_input", action_id: "identifier", label: "DOI or DOI URL", placeholder: "10.1234/example" }],
-							submit: { action_id: "doi", label: "Create draft" },
-						},
-					],
-					[
-						{ type: "header", text: "Import from ORCID" },
-						{ type: "context", text: "Import a bibliography and skip existing records." },
-						{
-							type: "form", block_id: "orcid-form",
-							fields: [{ type: "text_input", action_id: "identifier", label: "ORCID iD or profile URL", initial_value: defaultOrcid, placeholder: "0000-0000-0000-0000" }],
-							submit: { action_id: "orcid", label: "Import drafts" },
-						},
-					],
+				type: "tab",
+				block_id: "import-methods",
+				default_tab: activeTab,
+				panels: [
+					{
+						label: "ORCID",
+						blocks: [
+							{ type: "header", text: "Import from ORCID" },
+							{ type: "context", text: "Import a bibliography and skip existing records." },
+							{
+								type: "form", block_id: "orcid-form",
+								fields: [{ type: "text_input", action_id: "identifier", label: "ORCID iD or profile URL", initial_value: defaultOrcid, placeholder: "0000-0000-0000-0000" }],
+								submit: { action_id: "orcid", label: "Import drafts" },
+							},
+						],
+					},
+					{
+						label: "DOI",
+						blocks: [
+							{ type: "header", text: "Import by DOI" },
+							{ type: "context", text: "Look up the citation for one publication." },
+							{
+								type: "form", block_id: "doi-form",
+								fields: [{ type: "text_input", action_id: "identifier", label: "DOI or DOI URL", placeholder: "10.1234/example" }],
+								submit: { action_id: "doi", label: "Create draft" },
+							},
+						],
+					},
+					{
+						label: "PubMed",
+						blocks: [
+							{ type: "header", text: "Import from PubMed" },
+							{ type: "context", text: "Enter one or more PMIDs or PubMed URLs (comma- or line-separated, up to 50)." },
+							{
+								type: "form", block_id: "pubmed-form",
+								fields: [{ type: "text_input", action_id: "identifier", label: "PubMed IDs or URLs", multiline: true, placeholder: "35486828\nhttps://pubmed.ncbi.nlm.nih.gov/35486828/" }],
+								submit: { action_id: "pubmed", label: "Import drafts" },
+							},
+						],
+					},
+					{
+						label: "BibTeX",
+						blocks: [
+							{ type: "header", text: "Import BibTeX" },
+							{ type: "context", text: "Paste BibTeX entries exported from Google Scholar, Zotero, Mendeley, or EndNote." },
+							{
+								type: "form", block_id: "bibtex-form",
+								fields: [{ type: "text_input", action_id: "identifier", label: "BibTeX entries", multiline: true, placeholder: "@article{key2025,\n  title={...},\n  author={...},\n  journal={...},\n  year={2025}\n}" }],
+								submit: { action_id: "bibtex", label: "Import drafts" },
+							},
+						],
+					},
 				],
 			},
 		],
@@ -160,7 +201,7 @@ export function createPlugin() {
 		version: "1.0.0",
 		displayName: "Publication import",
 		capabilities: ["content:write", "network:request", "schema:read", "hooks.content-policy:register"],
-		allowedHosts: ["api.crossref.org", "api.datacite.org", "pub.orcid.org"],
+		allowedHosts: ["api.crossref.org", "api.datacite.org", "pub.orcid.org", "eutils.ncbi.nlm.nih.gov"],
 		admin: { pages: [{ path: page, label: "Import publications", icon: "download" }] },
 		hooks: {
 			"content:beforeSave": {
@@ -192,12 +233,13 @@ export function createPlugin() {
 			admin: definePluginRoute({
 				methods: ["POST"],
 				permission: "content:edit_any",
-				request: { body: "json", maxBytes: 8192 },
+				request: { body: "json", maxBytes: 512 * 1024 },
 				async handler(ctx): Promise<BlockResponse> {
 					const input = record(ctx.input);
 					const action = input?.action_id;
+					const isImportAction = action === "doi" || action === "orcid" || action === "pubmed" || action === "bibtex";
 					if (!ctx.content?.create || !ctx.http || !ctx.schema ||
-						(input?.type !== "page_load" && (input?.type !== "form_submit" || (action !== "doi" && action !== "orcid")))) {
+						(input?.type !== "page_load" && (input?.type !== "form_submit" || !isImportAction))) {
 						return { blocks: [] };
 					}
 
@@ -213,48 +255,74 @@ export function createPlugin() {
 							: null,
 					]);
 					const sync = { manual, nightly, configuredOrcid: defaultOrcid };
-					if (input.type === "page_load") return importScreen(defaultOrcid, sync);
+					if (input.type === "page_load" || !isImportAction) return importScreen(defaultOrcid, sync);
 
+					const activeTab = tabIndex[action];
 					const value = record(input.values)?.identifier;
-					const identifier = action === "doi" ? normalizeDoi(value) : normalizeOrcid(value);
-					const currentOrcid = action === "orcid" ? identifier ?? defaultOrcid : defaultOrcid;
-					const error = (message: string) => importScreen(currentOrcid, sync, [{ type: "banner", variant: "error", title: message }]);
-					if (!identifier) return error(action === "doi" ? "Enter a valid DOI or DOI URL." : "Enter a valid ORCID iD or profile URL.");
+					let currentOrcid = defaultOrcid;
+					const error = (message: string) => importScreen(currentOrcid, sync, [{ type: "banner", variant: "error", title: message }], activeTab);
 
-					let metadata;
+					let metadata: { citations: Citation[]; skipped: number; sourceWarnings: number; missingNote?: string };
 					try {
 						if (action === "orcid") {
+							const identifier = normalizeOrcid(value);
+							if (!identifier) return error("Enter a valid ORCID iD or profile URL.");
+							currentOrcid = identifier;
 							metadata = await fetchOrcid(ctx.http.fetch, identifier);
-						} else {
+						} else if (action === "doi") {
+							const identifier = normalizeDoi(value);
+							if (!identifier) return error("Enter a valid DOI or DOI URL.");
 							const citation = await fetchDoi(ctx.http.fetch, identifier);
 							if (!citation) return error("No citation was found for that DOI. Check the identifier or add the publication manually.");
 							metadata = { citations: [citation], skipped: 0, sourceWarnings: 0 };
+						} else if (action === "pubmed") {
+							const ids = parsePubmedIds(value);
+							if (!ids.length) return error("Enter at least one valid PubMed ID (PMID) or PubMed URL.");
+							const pubmed = await fetchPubmed(ctx.http.fetch, ids);
+							if (!pubmed.citations.length && !pubmed.skipped) {
+								return error("No matching PubMed articles were found for the provided IDs.");
+							}
+							const missingNote = pubmed.missingIds.length
+								? `${pubmed.missingIds.length} PMID${pubmed.missingIds.length === 1 ? "" : "s"} not found (${pubmed.missingIds.slice(0, 5).join(", ")}${pubmed.missingIds.length > 5 ? ", …" : ""}).`
+								: undefined;
+							metadata = { citations: pubmed.citations, skipped: pubmed.skipped, sourceWarnings: 0, missingNote };
+						} else {
+							const rawBib = typeof value === "string" ? value.trim() : "";
+							if (!rawBib) return error("Paste one or more BibTeX entries before importing.");
+							const bib = parseBibtex(rawBib);
+							if (!bib.citations.length && !bib.skipped) {
+								return error("No BibTeX entries were recognized. Paste entries starting with @article{...} or similar.");
+							}
+							metadata = { citations: bib.citations, skipped: bib.skipped, sourceWarnings: 0 };
 						}
 					} catch (err) {
 						return error(err instanceof Error ? err.message : "Publication metadata could not be loaded.");
 					}
+
 					const { added, duplicates, failed } = await saveDrafts(ctx.content, metadata.citations);
 					if (!failed) {
 						const completedAt = new Date().toISOString();
 						await ctx.kv.set(lastManualImportKey, completedAt);
 						sync.manual = completedAt;
 					}
-					const summary = action === "doi" && duplicates.length
-						? "A publication with this DOI or title already exists."
+					const singleLookup = (action === "doi" || (action === "pubmed" && metadata.citations.length === 1)) && !added.length && duplicates.length === 1;
+					const summary = singleLookup
+						? "This publication already exists."
 						: `${added.length} draft${added.length === 1 ? "" : "s"} created.`;
 					const counts = [
 						duplicates.length ? `${duplicates.length} duplicate${duplicates.length === 1 ? "" : "s"} skipped.` : "",
-						metadata.skipped ? `${metadata.skipped} work${metadata.skipped === 1 ? "" : "s"} with an unsupported type or missing title skipped.` : "",
+						metadata.skipped ? `${metadata.skipped} ${action === "bibtex" ? "entry" : "work"}${metadata.skipped === 1 ? "" : action === "bibtex" ? "ies" : "s"} with missing title or unsupported type skipped.` : "",
+						metadata.missingNote ?? "",
 						metadata.sourceWarnings ? "Some works had limited metadata in the source. Check their citation details before publishing." : "",
 						failed ? `${failed} could not be saved. Run the import again to retry those records.` : "",
 					].filter(Boolean).join(" ");
-					const result: Block[] = [{ type: "banner", variant: failed || duplicates.length ? "alert" : "default", title: summary, description: counts || undefined }];
-					const item = action === "doi" ? added[0] ?? duplicates[0] : undefined;
+					const result: Block[] = [{ type: "banner", variant: failed || duplicates.length || metadata.missingNote ? "alert" : "default", title: summary, description: counts || undefined }];
+					const item = metadata.citations.length === 1 ? added[0] ?? duplicates[0] : undefined;
 					if (item) result.push({ type: "actions", elements: [{
 						type: "link", appearance: "primary", label: "Open publication",
 						target: { kind: "content", collection, id: item.id, locale: item.locale ?? undefined },
 					}] });
-					return importScreen(currentOrcid, sync, result);
+					return importScreen(currentOrcid, sync, result, activeTab);
 				},
 			}),
 		},

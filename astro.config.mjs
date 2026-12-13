@@ -33,6 +33,10 @@ export default defineConfig({
 				id: "collaborator-import",
 				version: "1.0.0",
 				entrypoint: fileURLToPath(new URL("./src/plugins/collaborator-import.ts", import.meta.url)),
+			}, {
+				id: "member-import",
+				version: "1.0.0",
+				entrypoint: fileURLToPath(new URL("./src/plugins/member-import.ts", import.meta.url)),
 			}],
 			database: sqlite({ url: "file:./data.db" }),
 			storage: local({

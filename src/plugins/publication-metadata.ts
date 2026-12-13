@@ -18,7 +18,7 @@ export interface Citation {
 
 type ProviderFetch = (url: string, options: RequestInit) => Promise<Response>;
 
-function plainText(value: unknown): string | undefined {
+export function plainText(value: unknown): string | undefined {
 	if (typeof value !== "string") return;
 	return decodeHTML(value.replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim() || undefined;
 }
@@ -42,7 +42,7 @@ export function normalizeDoi(value: unknown): string | undefined {
 	if (/^10\.\d{4,9}\/[^\s\u0000-\u001f\u007f]+$/u.test(doi)) return doi.toLowerCase();
 }
 
-function doiUrl(doi: string): string {
+export function doiUrl(doi: string): string {
 	return `https://doi.org/${doi.split("/").map(encodeURIComponent).join("/")}`;
 }
 
@@ -56,14 +56,14 @@ export function normalizeOrcid(value: unknown): string | undefined {
 	if (digits.at(-1) === (check === 10 ? "X" : String(check))) return id;
 }
 
-function dateFromParts([year, month, day]: Array<string | number | undefined> = []) {
+export function dateFromParts([year, month, day]: Array<string | number | undefined> = []) {
 	const publicationYear = Number(year);
 	if (!Number.isInteger(publicationYear) || publicationYear < 1000 || publicationYear > 9999) return {};
 	const date = `${publicationYear}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 	return { publication_year: publicationYear, publication_date: parseCalendarDate(date) ? date : undefined };
 }
 
-function landingPage(value: unknown): string | undefined {
+export function landingPage(value: unknown): string | undefined {
 	if (typeof value !== "string") return;
 	try {
 		const url = new URL(value);
@@ -312,6 +312,31 @@ export async function fetchOrcid(fetchProvider: ProviderFetch, id: string, creat
 	return { citations, skipped: groups.length - works.length + untitled, sourceWarnings };
 }
 
+export interface OrcidEducation {
+	qualification: string;
+	institution?: string;
+	year?: number;
+}
+
+export interface OrcidProfile {
+	orcid: string;
+	orcid_url: string;
+	name: string;
+	role?: string;
+	department?: string;
+	institution?: string;
+	affiliation?: string;
+	email?: string;
+	profile_url?: string;
+	scholar_url?: string;
+	bio?: string;
+	summary?: string;
+	research_interests?: string;
+	keywords: string[];
+	researcher_urls: string[];
+	education: OrcidEducation[];
+}
+
 export interface OrcidCollaborator {
 	orcid: string;
 	name: string;
@@ -329,7 +354,7 @@ interface OrcidDateValue {
 	day?: OrcidValue;
 }
 
-interface OrcidEmployment {
+interface OrcidAffiliation {
 	"department-name"?: string;
 	"role-title"?: string;
 	"start-date"?: OrcidDateValue | null;
@@ -344,6 +369,7 @@ interface OrcidRecord {
 			"family-name"?: OrcidValue;
 			"credit-name"?: OrcidValue;
 		};
+		emails?: { email?: Array<{ email?: string; primary?: boolean; verified?: boolean }> };
 		biography?: { content?: string };
 		keywords?: { keyword?: Array<{ content?: string }> };
 		"researcher-urls"?: { "researcher-url"?: Array<{ url?: OrcidValue }> };
@@ -351,7 +377,12 @@ interface OrcidRecord {
 	"activities-summary"?: {
 		employments?: {
 			"affiliation-group"?: Array<{
-				summaries?: Array<{ "employment-summary"?: OrcidEmployment }>;
+				summaries?: Array<{ "employment-summary"?: OrcidAffiliation }>;
+			}>;
+		};
+		educations?: {
+			"affiliation-group"?: Array<{
+				summaries?: Array<{ "education-summary"?: OrcidAffiliation }>;
 			}>;
 		};
 	};
@@ -365,7 +396,7 @@ function dateSortKey(date?: OrcidDateValue | null): number {
 	return year * 10_000 + month * 100 + day;
 }
 
-function pickCurrentEmployment(employments: OrcidEmployment[]): OrcidEmployment | undefined {
+function pickCurrentEmployment(employments: OrcidAffiliation[]): OrcidAffiliation | undefined {
 	return [...employments].sort((a, b) => {
 		const aCurrent = a["end-date"]?.year?.value ? 0 : 1;
 		const bCurrent = b["end-date"]?.year?.value ? 0 : 1;
@@ -391,7 +422,47 @@ function summarizeBio(text: string, maxLength = 320): string {
 	return `${(boundary > 40 ? clipped.slice(0, boundary) : clipped).trimEnd()}…`;
 }
 
-export async function fetchOrcidCollaborator(fetchProvider: ProviderFetch, id: string): Promise<OrcidCollaborator> {
+function isScholarUrl(url: string): boolean {
+	try {
+		return new URL(url).hostname.toLowerCase().includes("scholar.google.");
+	} catch {
+		return false;
+	}
+}
+
+function parseEducations(record: OrcidRecord): OrcidEducation[] {
+	const groups = record["activities-summary"]?.educations?.["affiliation-group"] ?? [];
+	const items = groups
+		.flatMap((group) => (group.summaries ?? []).flatMap((item) => item["education-summary"] ? [item["education-summary"]] : []))
+		.sort((a, b) => {
+			const endDiff = dateSortKey(b["end-date"]) - dateSortKey(a["end-date"]);
+			return endDiff !== 0 ? endDiff : dateSortKey(b["start-date"]) - dateSortKey(a["start-date"]);
+		});
+	const result: OrcidEducation[] = [];
+	const seen = new Set<string>();
+	for (const entry of items) {
+		const degree = plainText(entry["role-title"]);
+		const dept = plainText(entry["department-name"]);
+		const institution = plainText(entry.organization?.name);
+		const qualification = degree && dept && !degree.toLowerCase().includes(dept.toLowerCase())
+			? `${degree}, ${dept}`
+			: (degree ?? dept);
+		if (!qualification) continue;
+		const yearValue = Number(entry["end-date"]?.year?.value ?? entry["start-date"]?.year?.value);
+		const year = Number.isInteger(yearValue) && yearValue >= 1900 && yearValue <= 2100 ? yearValue : undefined;
+		const key = `${qualification.toLowerCase()}|${(institution ?? "").toLowerCase()}|${year ?? ""}`;
+		if (seen.has(key)) continue;
+		seen.add(key);
+		result.push({
+			qualification,
+			...(institution ? { institution } : {}),
+			...(year !== undefined ? { year } : {}),
+		});
+	}
+	return result;
+}
+
+export async function fetchOrcidProfile(fetchProvider: ProviderFetch, id: string): Promise<OrcidProfile> {
 	const record = await providerJson<OrcidRecord>(
 		fetchProvider, `https://pub.orcid.org/v3.0/${id}/record`, "ORCID",
 	);
@@ -408,41 +479,72 @@ export async function fetchOrcidCollaborator(fetchProvider: ProviderFetch, id: s
 	const employments = (record["activities-summary"]?.employments?.["affiliation-group"] ?? [])
 		.flatMap((group) => (group.summaries ?? []).flatMap((item) => item["employment-summary"] ? [item["employment-summary"]] : []));
 	const best = pickCurrentEmployment(employments);
-	const org = plainText(best?.organization?.name);
-	const dept = plainText(best?.["department-name"]);
-	const affiliation = dept && org && !org.toLowerCase().includes(dept.toLowerCase())
-		? `${dept}, ${org}` : org ?? dept;
+	const institution = plainText(best?.organization?.name);
+	const department = plainText(best?.["department-name"]);
+	const affiliation = department && institution && !institution.toLowerCase().includes(department.toLowerCase())
+		? `${department}, ${institution}` : institution ?? department;
 	const role = plainText(best?.["role-title"]);
+
+	const email = person?.emails?.email
+		?.slice()
+		.sort((a, b) => Number(Boolean(b.primary)) - Number(Boolean(a.primary)) || Number(Boolean(b.verified)) - Number(Boolean(a.verified)))
+		.map((entry) => plainText(entry.email))
+		.find((value): value is string => Boolean(value && value.includes("@")));
 
 	const keywords = [...new Set(
 		(person?.keywords?.keyword ?? []).map((item) => plainText(item.content)).filter((value): value is string => Boolean(value)),
-	)].slice(0, 6);
-	const bio = plainText(person?.biography?.content);
-	const summary = bio
-		? summarizeBio(bio)
+	)].slice(0, 8);
+	const bioText = plainText(person?.biography?.content);
+	const bio = bioText ? summarizeBio(bioText, 420) : undefined;
+	const summary = bioText
+		? summarizeBio(bioText, 320)
 		: role && keywords.length
-			? `${role}. Research focus: ${keywords.join(", ")}.`
+			? `${role}. Research focus: ${keywords.slice(0, 6).join(", ")}.`
 			: keywords.length
-				? `Research focus: ${keywords.join(", ")}.`
+				? `Research focus: ${keywords.slice(0, 6).join(", ")}.`
 				: role
 					? affiliation ? `${role} at ${affiliation}.` : `${role}.`
 					: undefined;
 
-	const website_url = `https://orcid.org/${id}`;
+	const orcid_url = `https://orcid.org/${id}`;
 	const researcher_urls = [...new Set(
 		(person?.["researcher-urls"]?.["researcher-url"] ?? [])
 			.map((entry) => landingPage(entry.url?.value))
-			.filter((value): value is string => Boolean(value) && value !== website_url),
-	)].slice(0, 4);
+			.filter((value): value is string => Boolean(value) && value !== orcid_url),
+	)];
+	const scholar_url = researcher_urls.find(isScholarUrl);
+	const profile_url = researcher_urls.find((url) => !isScholarUrl(url));
 
 	return {
 		orcid: id,
+		orcid_url,
 		name,
-		affiliation,
-		summary,
-		website_url,
-		researcher_urls,
-		keywords,
 		role,
+		department,
+		institution,
+		affiliation,
+		email,
+		profile_url,
+		scholar_url,
+		bio,
+		summary,
+		research_interests: keywords.length ? keywords.join(", ") : undefined,
+		keywords,
+		researcher_urls: researcher_urls.slice(0, 4),
+		education: parseEducations(record),
+	};
+}
+
+export async function fetchOrcidCollaborator(fetchProvider: ProviderFetch, id: string): Promise<OrcidCollaborator> {
+	const profile = await fetchOrcidProfile(fetchProvider, id);
+	return {
+		orcid: profile.orcid,
+		name: profile.name,
+		affiliation: profile.affiliation,
+		summary: profile.summary,
+		website_url: profile.orcid_url,
+		researcher_urls: profile.researcher_urls,
+		keywords: profile.keywords.slice(0, 6),
+		role: profile.role,
 	};
 }

@@ -1,5 +1,5 @@
 diff --git a/dist/App-CpdiRFzC.js b/dist/App-CpdiRFzC.js
-index 38cab1af729f7c43e538b8e6c38d5de6ba434922..33d6e601d075029ad6f120679a97ae4efbcd0106 100644
+index 38cab1af729f7c43e538b8e6c38d5de6ba434922..7b69624774f58c0d7fa94d6dcdf4a52ccb2144ce 100644
 --- a/dist/App-CpdiRFzC.js
 +++ b/dist/App-CpdiRFzC.js
 @@ -1,3 +1,4 @@
@@ -163,7 +163,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..33d6e601d075029ad6f120679a97ae4e
  function formatListColumnValue(column, value, { emptyLabel, falseLabel, locale, trueLabel }) {
  	if (value === null || value === void 0 || value === "") return emptyLabel;
  	const optionLabel = (optionValue) => {
-@@ -75549,6 +75614,75 @@ function RequireAdmin({ children }) {
+@@ -75549,6 +75614,82 @@ function RequireAdmin({ children }) {
  }
  
  //#endregion
@@ -181,6 +181,13 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..33d6e601d075029ad6f120679a97ae4e
 +		buttonLabel: "Import by ORCID",
 +		dialogTitle: "Import collaborator by ORCID",
 +		titleId: "collaborator-import-title",
++	},
++	lab_members: {
++		pluginId: "member-import",
++		page: "/import",
++		buttonLabel: "Import by ORCID",
++		dialogTitle: "Import lab member by ORCID",
++		titleId: "member-import-title",
 +	},
 +};
 +function CollectionImportDialog({ config }) {
@@ -239,18 +246,18 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..33d6e601d075029ad6f120679a97ae4e
  //#region src/components/SandboxedPluginPage.tsx
  /**
  * SandboxedPluginPage
-@@ -75556,8 +75690,9 @@ function RequireAdmin({ children }) {
+@@ -75556,8 +75697,9 @@ function RequireAdmin({ children }) {
  * Renders a plugin's admin page using Block Kit. Sends page_load/block_action/form_submit
  * interactions to the plugin's admin route and renders the returned blocks.
  */
 -function SandboxedPluginPage({ pluginId, page }) {
 +function SandboxedPluginPage({ pluginId, page, onSubmitSettled }) {
  	const { _: _t } = useLingui();
-+	const isPublicationImport = (pluginId === "publication-import" || pluginId === "collaborator-import") && page === "/import";
++	const isPublicationImport = (pluginId === "publication-import" || pluginId === "collaborator-import" || pluginId === "member-import") && page === "/import";
  	const [blocks, setBlocks] = useState([]);
  	const [loading, setLoading] = useState(true);
  	const [pending, setPending] = useState(false);
-@@ -75616,6 +75751,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75616,6 +75758,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  				message: "Failed to communicate with plugin"
  			}));
  		} finally {
@@ -258,7 +265,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..33d6e601d075029ad6f120679a97ae4e
  			if (generation === requestGeneration.current) {
  				if (showLoading) setLoading(false);
  				setPending(false);
-@@ -75624,6 +75760,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75624,6 +75767,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  	}, [
  		page,
  		pluginId,
@@ -266,7 +273,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..33d6e601d075029ad6f120679a97ae4e
  		_t
  	]);
  	useEffect(() => {
-@@ -75637,8 +75774,8 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75637,8 +75781,8 @@ function SandboxedPluginPage({ pluginId, page }) {
  		};
  	}, [sendInteraction, page]);
  	const handleAction = useCallback((interaction) => {
@@ -277,7 +284,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..33d6e601d075029ad6f120679a97ae4e
  	if (loading) return /* @__PURE__ */ jsx("div", {
  		className: "flex items-center justify-center py-16",
  		children: /* @__PURE__ */ jsx(Loader, {
-@@ -75666,7 +75803,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75666,7 +75810,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  		})
  	});
  	return /* @__PURE__ */ jsxs("div", {
@@ -286,7 +293,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..33d6e601d075029ad6f120679a97ae4e
  		children: [
  			toast && /* @__PURE__ */ jsx("div", {
  				className: `fixed end-4 top-4 z-50 rounded-lg border px-4 py-3 text-sm shadow-lg ${toast.type === "success" ? "border-kumo-success/50 bg-kumo-success-tint text-kumo-success" : toast.type === "error" ? "border-kumo-danger/50 bg-kumo-danger/10 text-kumo-danger" : "border-kumo-info/50 bg-kumo-info-tint text-kumo-info"}`,
-@@ -75674,6 +75811,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75674,6 +75818,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  			}),
  			/* @__PURE__ */ jsx("div", {
  				"aria-busy": pending || void 0,
@@ -294,7 +301,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..33d6e601d075029ad6f120679a97ae4e
  				className: pending ? "opacity-60 transition-opacity" : "transition-opacity",
  				children: /* @__PURE__ */ jsx(BlockRenderer, {
  					blocks,
-@@ -102743,9 +102881,20 @@ function PluginPage() {
+@@ -102743,9 +102888,20 @@ function PluginPage() {
  	const pagePath = "/" + (_splat || "");
  	const PluginComponent = usePluginPage(pluginId, pagePath);
  	if (PluginComponent) return /* @__PURE__ */ jsx(PluginComponent, {});
@@ -320,10 +327,10 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..33d6e601d075029ad6f120679a97ae4e
  const notFoundRoute = createRoute({
 diff --git a/dist/publication-import-dialog.css b/dist/publication-import-dialog.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..44d1fd078bc65ca72178d5f08a0a3a7d9736505a
+index 0000000000000000000000000000000000000000..2c70416cc74805e0ee74d53dccd02b5085cdd95a
 --- /dev/null
 +++ b/dist/publication-import-dialog.css
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,86 @@
 +.publication-import-dialog {
 +	margin: auto;
 +	width: min(38rem, calc(100% - 2rem));
@@ -392,6 +399,11 @@ index 0000000000000000000000000000000000000000..44d1fd078bc65ca72178d5f08a0a3a7d
 +[data-publication-import-blocks] .grid-cols-2.gap-4 > div > div > :last-child {
 +	margin-block-start: auto;
 +	padding-block-start: .375rem;
++}
++
++[data-publication-import-blocks] textarea {
++	min-block-size: 7.5rem;
++	font-size: .875rem;
 +}
 +
 +@container publication-import (min-width: 28rem) {
