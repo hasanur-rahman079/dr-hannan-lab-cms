@@ -131,14 +131,14 @@
           "type": "portableText"
         },
         {
-          "slug": "display_order",
-          "label": "Display order",
-          "type": "integer"
-        },
-        {
           "slug": "image",
           "label": "Research image",
           "type": "image"
+        },
+        {
+          "slug": "display_order",
+          "label": "Display order",
+          "type": "integer"
         }
       ],
       "label": "Research Areas"
@@ -199,11 +199,6 @@
           "type": "url"
         },
         {
-          "slug": "serial_number",
-          "label": "Serial number",
-          "type": "integer"
-        },
-        {
           "slug": "issn",
           "label": "Journal ISSN",
           "type": "string"
@@ -217,6 +212,11 @@
           "slug": "abstract",
           "label": "Abstract or note",
           "type": "text"
+        },
+        {
+          "slug": "serial_number",
+          "label": "Serial number",
+          "type": "integer"
         }
       ],
       "label": "Publications"
@@ -346,6 +346,11 @@
         {
           "slug": "scholar_url",
           "label": "Google Scholar profile",
+          "type": "url"
+        },
+        {
+          "slug": "researchgate_url",
+          "label": "ResearchGate profile",
           "type": "url"
         },
         {

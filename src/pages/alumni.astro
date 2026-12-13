@@ -36,7 +36,7 @@ const alumni = inDisplayOrder(
                 role={[data.role, data.completion_year].filter(Boolean).join(" · ")}
                 affiliation={[data.current_position, data.institution].filter(Boolean).join(" · ")}
                 summary={data.bio}
-                link={data.profile_url}
+                link={data.profile_url || data.researchgate_url || data.orcid_url || data.scholar_url}
                 email={data.email}
               />
             </li>

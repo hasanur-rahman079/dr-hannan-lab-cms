@@ -44,11 +44,12 @@ const team = inDisplayOrder(members.entries.filter(({ data }) => data.id !== pro
               {(profile.department || profile.institution) && <p class="profile-affiliation">{[profile.department, profile.institution].filter(Boolean).join(" · ")}</p>}
               {profile.biography?.length ? <div class="entry-description"><PortableText value={profile.biography} /></div> :
                 profile.bio && <p class="entry-description">{profile.bio}</p>}
-              {(profile.profile_url || profile.scholar_url || profile.orcid_url || profile.email) && (
+              {(profile.profile_url || profile.scholar_url || profile.orcid_url || profile.researchgate_url || profile.email) && (
                 <div class="entry-actions">
                   {profile.profile_url && <a class="line-link" href={profile.profile_url}><Icon name="profile" /> Academic profile</a>}
                   {profile.scholar_url && <a class="line-link" href={profile.scholar_url}><Icon name="scholar" /> Google Scholar</a>}
                   {profile.orcid_url && <a class="line-link" href={profile.orcid_url}><Icon name="orcid" /> ORCID</a>}
+                  {profile.researchgate_url && <a class="line-link" href={profile.researchgate_url}><Icon name="researchgate" /> ResearchGate</a>}
                   {profile.email && <a class="line-link" href={`mailto:${profile.email}`}><Icon name="email" /> Email</a>}
                 </div>
               )}
@@ -75,7 +76,7 @@ const team = inDisplayOrder(members.entries.filter(({ data }) => data.id !== pro
       {team.length > 0 ? (
         <ul class="directory-grid">
           {team.map(({ data }) => (
-            <li><DirectoryCard name={data.name} image={data.portrait} role={data.role} summary={data.bio} link={data.profile_url} email={data.email} /></li>
+            <li><DirectoryCard name={data.name} image={data.portrait} role={data.role} summary={data.bio} link={data.profile_url || data.researchgate_url || data.orcid_url || data.scholar_url} email={data.email} /></li>
           ))}
         </ul>
       ) : <p class="entry-description">No lab member profiles are listed yet.</p>}

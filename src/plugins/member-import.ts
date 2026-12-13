@@ -16,6 +16,7 @@ const draftFields = [
 	"email",
 	"profile_url",
 	"scholar_url",
+	"researchgate_url",
 	"orcid_url",
 	"bio",
 	"research_interests",
@@ -71,6 +72,7 @@ function memberFieldsObject(profile: OrcidProfile): Record<string, unknown> {
 	if (profile.email) fields.email = profile.email;
 	if (profile.profile_url) fields.profile_url = profile.profile_url;
 	if (profile.scholar_url) fields.scholar_url = profile.scholar_url;
+	if (profile.researchgate_url) fields.researchgate_url = profile.researchgate_url;
 	if (profile.bio) fields.bio = profile.bio;
 	if (profile.research_interests) fields.research_interests = profile.research_interests;
 	if (profile.education.length) fields.education = profile.education;

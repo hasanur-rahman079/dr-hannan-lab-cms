@@ -329,6 +329,7 @@ export interface OrcidProfile {
 	email?: string;
 	profile_url?: string;
 	scholar_url?: string;
+	researchgate_url?: string;
 	bio?: string;
 	summary?: string;
 	research_interests?: string;
@@ -430,6 +431,14 @@ function isScholarUrl(url: string): boolean {
 	}
 }
 
+function isResearchGateUrl(url: string): boolean {
+	try {
+		return new URL(url).hostname.toLowerCase().includes("researchgate.net");
+	} catch {
+		return false;
+	}
+}
+
 function parseEducations(record: OrcidRecord): OrcidEducation[] {
 	const groups = record["activities-summary"]?.educations?.["affiliation-group"] ?? [];
 	const items = groups
@@ -513,7 +522,8 @@ export async function fetchOrcidProfile(fetchProvider: ProviderFetch, id: string
 			.filter((value): value is string => Boolean(value) && value !== orcid_url),
 	)];
 	const scholar_url = researcher_urls.find(isScholarUrl);
-	const profile_url = researcher_urls.find((url) => !isScholarUrl(url));
+	const researchgate_url = researcher_urls.find(isResearchGateUrl);
+	const profile_url = researcher_urls.find((url) => !isScholarUrl(url) && !isResearchGateUrl(url));
 
 	return {
 		orcid: id,
@@ -526,6 +536,7 @@ export async function fetchOrcidProfile(fetchProvider: ProviderFetch, id: string
 		email,
 		profile_url,
 		scholar_url,
+		researchgate_url,
 		bio,
 		summary,
 		research_interests: keywords.length ? keywords.join(", ") : undefined,

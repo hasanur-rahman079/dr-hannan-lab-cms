@@ -60,6 +60,7 @@ export interface LabMember {
   profile_url?: string;
   orcid_url?: string;
   scholar_url?: string;
+  researchgate_url?: string;
   bio?: string;
   biography?: PortableTextBlock[];
   research_interests?: string;
@@ -166,10 +167,10 @@ export interface Publication {
   pages?: string;
   doi_url?: string;
   journal_url?: string;
-  serial_number?: number;
   issn?: string;
   scholar_url?: string;
   abstract?: string;
+  serial_number?: number;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -184,9 +185,9 @@ export interface ResearchArea {
   status: string;
   title: string;
   summary?: string;
-  display_order?: number;
-  image?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
   details?: PortableTextBlock[];
+  image?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
+  display_order?: number;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
