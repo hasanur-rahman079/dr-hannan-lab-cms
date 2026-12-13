@@ -78,79 +78,6 @@
       ]
     },
     {
-      "slug": "professor_profiles",
-      "fields": [
-        {
-          "slug": "name",
-          "label": "Full name",
-          "type": "string",
-          "required": true,
-          "searchable": true
-        },
-        {
-          "slug": "academic_title",
-          "label": "Academic title",
-          "type": "string"
-        },
-        {
-          "slug": "department",
-          "label": "Department",
-          "type": "string"
-        },
-        {
-          "slug": "institution",
-          "label": "Institution",
-          "type": "string"
-        },
-        {
-          "slug": "institution_url",
-          "label": "Institution website",
-          "type": "url"
-        },
-        {
-          "slug": "professional_email",
-          "label": "Professional email",
-          "type": "string"
-        },
-        {
-          "slug": "homepage_url",
-          "label": "Personal homepage",
-          "type": "url"
-        },
-        {
-          "slug": "scholar_url",
-          "label": "Google Scholar profile",
-          "type": "url"
-        },
-        {
-          "slug": "orcid_url",
-          "label": "ORCID profile",
-          "type": "url"
-        },
-        {
-          "slug": "biography",
-          "label": "Biography",
-          "type": "text"
-        },
-        {
-          "slug": "research_interests",
-          "label": "Research interests",
-          "type": "text"
-        },
-        {
-          "slug": "portrait",
-          "label": "Portrait",
-          "type": "image"
-        },
-        {
-          "slug": "education",
-          "label": "Education (one qualification per line)",
-          "type": "text"
-        }
-      ],
-      "label": "Professor Profiles"
-    },
-    {
       "slug": "research_areas",
       "urlPattern": "/research/areas/{slug}",
       "supports": [
@@ -318,6 +245,8 @@
     },
     {
       "slug": "lab_members",
+      "titleField": "name",
+      "supports": ["drafts", "revisions"],
       "fields": [
         {
           "slug": "name",
@@ -327,14 +256,36 @@
           "searchable": true
         },
         {
+          "slug": "portrait",
+          "label": "Portrait",
+          "type": "image"
+        },
+        {
           "slug": "role",
           "label": "Role",
           "type": "string"
         },
         {
-          "slug": "bio",
-          "label": "Short biography",
-          "type": "text"
+          "slug": "principal_investigator",
+          "label": "Principal investigator",
+          "type": "boolean",
+          "indexed": true,
+          "translatable": false
+        },
+        {
+          "slug": "department",
+          "label": "Department",
+          "type": "string"
+        },
+        {
+          "slug": "institution",
+          "label": "Institution",
+          "type": "string"
+        },
+        {
+          "slug": "institution_url",
+          "label": "Institution website",
+          "type": "url"
         },
         {
           "slug": "email",
@@ -347,14 +298,59 @@
           "type": "url"
         },
         {
+          "slug": "orcid_url",
+          "label": "ORCID profile",
+          "type": "url"
+        },
+        {
+          "slug": "scholar_url",
+          "label": "Google Scholar profile",
+          "type": "url"
+        },
+        {
+          "slug": "bio",
+          "label": "Short biography (team cards)",
+          "type": "text"
+        },
+        {
+          "slug": "biography",
+          "label": "Biography",
+          "type": "portableText"
+        },
+        {
+          "slug": "research_interests",
+          "label": "Research interests",
+          "type": "text"
+        },
+        {
+          "slug": "education",
+          "label": "Education",
+          "type": "repeater",
+          "validation": {
+            "subFields": [
+              {
+                "slug": "qualification",
+                "label": "Qualification",
+                "type": "string",
+                "required": true
+              },
+              {
+                "slug": "institution",
+                "label": "Institution",
+                "type": "string"
+              },
+              {
+                "slug": "year",
+                "label": "Year",
+                "type": "integer"
+              }
+            ]
+          }
+        },
+        {
           "slug": "display_order",
           "label": "Display order",
           "type": "integer"
-        },
-        {
-          "slug": "portrait",
-          "label": "Portrait",
-          "type": "image"
         }
       ],
       "label": "Lab Members"
@@ -670,27 +666,6 @@
         }
       }
     ],
-    "professor_profiles": [
-      {
-        "id": "hanan-profile",
-        "slug": "hanan-profile",
-        "status": "published",
-        "data": {
-          "name": "Professor Dr. Md. Abdul Hannan",
-          "academic_title": "Professor",
-          "department": "Department of Biochemistry and Molecular Biology",
-          "institution": "Bangladesh Agricultural University",
-          "scholar_url": "https://scholar.google.com/citations?hl=en&user=-hsEFR0AAAAJ",
-          "orcid_url": "https://orcid.org/0000-0001-6640-4495",
-          "research_interests": "Natural Product Research; Phytomedicine; Network Biology; Marine Biotechnology; Lifestyle diseases",
-          "institution_url": "https://bau.edu.bd/",
-          "professional_email": "hannanbmb@bau.edu.bd",
-          "homepage_url": "https://bmb.bau.edu.bd/profile/BMB1010",
-          "biography": "Dr. Hannan studies bioactive compounds from plants and marine sources. His research uses biochemistry and computational biology to investigate their molecular effects.",
-          "education": "PhD in Biotechnology, Pukyong National University (2013)\nMS in Biochemistry, Bangladesh Agricultural University (2007)\nDoctor of Veterinary Medicine, Bangladesh Agricultural University (2004)"
-        }
-      }
-    ],
     "research_areas": [
       {
         "id": "food-biochemistry",
@@ -852,7 +827,59 @@
         }
       }
     ],
-    "lab_members": [],
+    "lab_members": [
+      {
+        "id": "hanan-profile",
+        "slug": "hanan-profile",
+        "status": "published",
+        "data": {
+          "name": "Professor Dr. Md. Abdul Hannan",
+          "department": "Department of Biochemistry and Molecular Biology",
+          "institution": "Bangladesh Agricultural University",
+          "scholar_url": "https://scholar.google.com/citations?hl=en&user=-hsEFR0AAAAJ",
+          "orcid_url": "https://orcid.org/0000-0001-6640-4495",
+          "research_interests": "Natural Product Research; Phytomedicine; Network Biology; Marine Biotechnology; Lifestyle diseases",
+          "institution_url": "https://bau.edu.bd/",
+          "biography": [
+            {
+              "_type": "block",
+              "_key": "biography-1",
+              "style": "normal",
+              "markDefs": [],
+              "children": [
+                {
+                  "_type": "span",
+                  "_key": "biography-1-text",
+                  "marks": [],
+                  "text": "Dr. Hannan studies bioactive compounds from plants and marine sources. His research uses biochemistry and computational biology to investigate their molecular effects."
+                }
+              ]
+            }
+          ],
+          "education": [
+            {
+              "qualification": "PhD in Biotechnology",
+              "institution": "Pukyong National University",
+              "year": 2013
+            },
+            {
+              "qualification": "MS in Biochemistry",
+              "institution": "Bangladesh Agricultural University",
+              "year": 2007
+            },
+            {
+              "qualification": "Doctor of Veterinary Medicine",
+              "institution": "Bangladesh Agricultural University",
+              "year": 2004
+            }
+          ],
+          "principal_investigator": true,
+          "role": "Professor",
+          "email": "hannanbmb@bau.edu.bd",
+          "profile_url": "https://bmb.bau.edu.bd/profile/BMB1010"
+        }
+      }
+    ],
     "lab_news": [
       {
         "id": "hannan-in-2026-citation-list",

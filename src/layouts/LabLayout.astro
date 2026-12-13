@@ -1,6 +1,7 @@
 ---
 import Icon from "../components/Icon.astro";
-import { getEmDashCollection, getSiteSettingsWithCacheHint } from "emdash";
+import { getPrincipalInvestigator } from "../utils/principal-investigator";
+import { getSiteSettingsWithCacheHint } from "emdash";
 import { createPublicPageContext } from "emdash/page";
 import { EmDashBodyEnd, EmDashBodyStart, EmDashHead } from "emdash/ui";
 import { FBBL_SITE_TITLE, resolveStarterSiteIdentity } from "../utils/site-identity";
@@ -17,7 +18,7 @@ interface Props {
 const { title, description, image, content } = Astro.props;
 const [settings, profiles] = await Promise.all([
   getSiteSettingsWithCacheHint(),
-  getEmDashCollection("professor_profiles", { status: "published", limit: 1 }),
+  getPrincipalInvestigator(),
 ]);
 if (Astro.cache?.enabled) {
   Astro.cache.set(settings.cacheHint);
@@ -28,8 +29,8 @@ const { siteTitle, siteLogo, fallbackFavicon } = resolveStarterSiteIdentity(sett
 const labName = siteTitle === "My Site" ? FBBL_SITE_TITLE : siteTitle;
 const brand = labName === FBBL_SITE_TITLE ? "FBBL" : labName;
 const pageTitle = title ? `${title} — ${labName}` : labName;
-const profile = profiles.entries[0]?.data;
-const hasContact = Boolean(profile?.professional_email || profile?.institution_url || profile?.institution);
+const profile = profiles.profile;
+const hasContact = Boolean(profile?.email || profile?.institution_url || profile?.institution);
 const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
 const nav = [
   { label: "Research", href: "/research" },

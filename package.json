@@ -26,6 +26,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
-    "@emdash-cms/blocks": "1.7.1"
+    "@emdash-cms/blocks": "1.7.1",
+    "kysely": "0.29.9"
   }
 }

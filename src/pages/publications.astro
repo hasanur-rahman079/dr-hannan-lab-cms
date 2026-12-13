@@ -1,5 +1,6 @@
 ---
 import Icon from "../components/Icon.astro";
+import { getPrincipalInvestigator } from "../utils/principal-investigator";
 import { getEmDashCollection } from "emdash";
 import LabLayout from "../layouts/LabLayout.astro";
 import { formatCalendarDate } from "../utils/lab-content";
@@ -9,14 +10,14 @@ const [publications, profiles] = await Promise.all([
     status: "published",
     orderBy: { publication_year: "desc", title: "asc" },
   }),
-  getEmDashCollection("professor_profiles", { status: "published", limit: 1 }),
+  getPrincipalInvestigator(),
 ]);
 if (Astro.cache?.enabled) {
   Astro.cache.set(publications.cacheHint);
   Astro.cache.set(profiles.cacheHint);
 }
 
-const scholarUrl = profiles.entries[0]?.data.scholar_url;
+const scholarUrl = profiles.profile?.scholar_url;
 const byYear = new Map<string, typeof publications.entries>();
 const publicationYear = (data: { publication_year?: number; publication_date?: string }) =>
   Number(data.publication_date?.slice(0, 4)) || data.publication_year || 0;

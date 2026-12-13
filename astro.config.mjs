@@ -25,6 +25,10 @@ export default defineConfig({
 				id: "nightly-orcid-import",
 				version: "1.0.0",
 				entrypoint: fileURLToPath(new URL("./src/plugins/nightly-orcid-import.ts", import.meta.url)),
+			}, {
+				id: "scholar-metrics",
+				version: "1.0.0",
+				entrypoint: fileURLToPath(new URL("./src/plugins/scholar-metrics.ts", import.meta.url)),
 			}],
 			database: sqlite({ url: "file:./data.db" }),
 			storage: local({

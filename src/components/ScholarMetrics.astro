@@ -1,0 +1,95 @@
+---
+import type { ScholarMetrics } from "../utils/scholar-metrics";
+
+interface Props {
+  metrics: ScholarMetrics;
+}
+
+const { metrics } = Astro.props;
+const number = new Intl.NumberFormat("en");
+const updated = new Intl.DateTimeFormat("en", {
+  dateStyle: "medium", timeZone: "Asia/Dhaka",
+}).format(new Date(metrics.updatedAt));
+const max = Math.max(1, ...metrics.yearly.map(({ citations }) => citations));
+---
+
+<section class="scholar" aria-labelledby="scholar-heading">
+  <h3 id="scholar-heading">Google Scholar metrics</h3>
+  <dl class="scholar-totals">
+    <div><dt>Total citations</dt><dd>{number.format(metrics.citations)}</dd></div>
+    <div><dt>h-index</dt><dd>{number.format(metrics.hIndex)}</dd></div>
+    <div><dt>i10-index</dt><dd>{number.format(metrics.i10Index)}</dd></div>
+  </dl>
+  {metrics.yearly.length > 0 && (
+    <table>
+      <caption>Citations by year</caption>
+      <thead><tr><th scope="col">Year</th><th scope="col">Citations</th></tr></thead>
+      <tbody>
+        {metrics.yearly.map(({ year, citations }) => (
+          <tr>
+            <th scope="row">{year}</th>
+            <td>
+              <div class="citation-row">
+                <span class="citation-track" aria-hidden="true">
+                  <span class="citation-bar" style={`--share: ${citations / max * 100}%`}></span>
+                </span>
+                <span>{number.format(citations)}</span>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+  <p class="scholar-updated">Last updated <time datetime={metrics.updatedAt}>{updated}</time></p>
+</section>
+
+<style>
+  .scholar {
+    margin-block-start: 1.5rem;
+    padding-block: 1.25rem;
+    border-block: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
+  .scholar-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem clamp(1.25rem, 5vw, 3rem);
+    margin-block: 1rem;
+  }
+  .scholar-totals dt, thead, .scholar-updated { color: var(--muted); }
+  .scholar-totals dd {
+    margin: 0;
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 650;
+  }
+  table {
+    width: min(100%, 42rem);
+    border-collapse: collapse;
+    font-size: .875rem;
+    text-align: start;
+  }
+  caption { text-align: start; font-size: 1rem; font-weight: 650; }
+  th, td { padding-block: .25rem; }
+  thead { border-block-end: 1px solid var(--line); }
+  th:first-child { width: 4rem; text-align: start; }
+  th:last-child { text-align: end; }
+  .citation-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 7ch;
+    gap: .5rem;
+    align-items: center;
+    text-align: end;
+  }
+  .citation-track {
+    height: .6rem;
+    background: #e3ebe3;
+  }
+  .citation-bar {
+    display: block;
+    width: var(--share);
+    height: 100%;
+    background: #315d47;
+  }
+  .scholar-updated { margin-block: 1rem 0; font-size: .875rem; }
+</style>

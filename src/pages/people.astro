@@ -1,13 +1,18 @@
 ---
 import Icon from "../components/Icon.astro";
-import { getEmDashCollection } from "emdash";
-import { Image } from "emdash/ui";
+import { getPrincipalInvestigator } from "../utils/principal-investigator";
+import { getEmDashCollection, OptionsRepository } from "emdash";
+import { getDb } from "emdash/runtime";
+import { Image, PortableText } from "emdash/ui";
+import ScholarMetrics from "../components/ScholarMetrics.astro";
+import { getScholarAuthorId, scholarPluginId, scholarSnapshotKey } from "../utils/scholar-metrics";
+import type { ScholarMetrics as Snapshot } from "../utils/scholar-metrics";
 import DirectoryCard from "../components/DirectoryCard.astro";
 import LabLayout from "../layouts/LabLayout.astro";
 import { inDisplayOrder } from "../utils/lab-content";
 
 const [profiles, members] = await Promise.all([
-  getEmDashCollection("professor_profiles", { status: "published", limit: 1 }),
+  getPrincipalInvestigator(),
   getEmDashCollection("lab_members", { status: "published" }),
 ]);
 if (Astro.cache?.enabled) {
@@ -15,9 +20,13 @@ if (Astro.cache?.enabled) {
   Astro.cache.set(members.cacheHint);
 }
 
-const profile = profiles.entries[0]?.data;
-const education = profile?.education?.split("\n").map((qualification) => qualification.trim()).filter(Boolean) ?? [];
-const team = inDisplayOrder(members.entries);
+const profile = profiles.profile;
+const education = profile?.education ?? [];
+const scholarId = getScholarAuthorId(profile?.scholar_url);
+const metrics = scholarId
+  ? await new OptionsRepository(await getDb()).get<Snapshot>(`plugin:${scholarPluginId}:${scholarSnapshotKey(scholarId)}`)
+  : null;
+const team = inDisplayOrder(members.entries.filter(({ data }) => data.id !== profile?.id));
 ---
 
 <LabLayout title="People" description="The principal investigator and current members of the laboratory.">
@@ -33,24 +42,28 @@ const team = inDisplayOrder(members.entries);
             <div>
               <h3>{profile.name}</h3>
               {(profile.department || profile.institution) && <p class="profile-affiliation">{[profile.department, profile.institution].filter(Boolean).join(" · ")}</p>}
-              {profile.biography && <p class="entry-description">{profile.biography}</p>}
-              {(profile.homepage_url || profile.scholar_url || profile.orcid_url || profile.professional_email) && (
+              {profile.biography?.length ? <div class="entry-description"><PortableText value={profile.biography} /></div> :
+                profile.bio && <p class="entry-description">{profile.bio}</p>}
+              {(profile.profile_url || profile.scholar_url || profile.orcid_url || profile.email) && (
                 <div class="entry-actions">
-                  {profile.homepage_url && <a class="line-link" href={profile.homepage_url}><Icon name="profile" /> Academic profile</a>}
+                  {profile.profile_url && <a class="line-link" href={profile.profile_url}><Icon name="profile" /> Academic profile</a>}
                   {profile.scholar_url && <a class="line-link" href={profile.scholar_url}><Icon name="scholar" /> Google Scholar</a>}
                   {profile.orcid_url && <a class="line-link" href={profile.orcid_url}><Icon name="orcid" /> ORCID</a>}
-                  {profile.professional_email && <a class="line-link" href={`mailto:${profile.professional_email}`}><Icon name="email" /> Email</a>}
+                  {profile.email && <a class="line-link" href={`mailto:${profile.email}`}><Icon name="email" /> Email</a>}
                 </div>
               )}
             </div>
             {education.length > 0 && (
               <div class="education">
                 <h4>Education</h4>
-                <ul>{education.map((qualification) => <li>{qualification}</li>)}</ul>
+                <ul>{education.map(({ qualification, institution, year }) => (
+                  <li>{[qualification, institution].filter(Boolean).join(", ")}{year ? ` (${year})` : ""}</li>
+                ))}</ul>
               </div>
             )}
           </div>
         </article>
+        {metrics && <ScholarMetrics metrics={metrics} />}
       </section>
     )}
 

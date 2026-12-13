@@ -1,9 +1,11 @@
 ---
 import Icon from "../components/Icon.astro";
+import { getPrincipalInvestigator } from "../utils/principal-investigator";
 import {
   getEmDashCollection,
   getSiteSettingsWithCacheHint,
 } from "emdash";
+import { PortableText } from "emdash/ui";
 import ResearchCards from "../components/ResearchCards.astro";
 import LabLayout from "../layouts/LabLayout.astro";
 import { inDisplayOrder, newsDate, newsDetailHref, projectMetadata, researchDetailHref } from "../utils/lab-content";
@@ -12,7 +14,7 @@ import "../styles/lab-home.css";
 
 const [settings, profiles, areas, papers, projects, members, news] = await Promise.all([
   getSiteSettingsWithCacheHint(),
-  getEmDashCollection("professor_profiles", { status: "published", limit: 1 }),
+  getPrincipalInvestigator(),
   getEmDashCollection("research_areas", { status: "published" }),
   getEmDashCollection("publications", {
     status: "published",
@@ -41,14 +43,14 @@ if (Astro.cache?.enabled) {
 const { siteTitle, siteTagline } = resolveStarterSiteIdentity(settings.data);
 const labName = siteTitle === "My Site" ? FBBL_SITE_TITLE : siteTitle;
 const description = siteTagline === "Built with EmDash" ? undefined : siteTagline;
-const profile = profiles.entries[0]?.data;
+const profile = profiles.profile;
 const hasResearch = Boolean(areas.entries.length || projects.entries.length);
 const hasPeople = Boolean(profile || members.entries.length);
 const hasPapers = Boolean(papers.entries.length || profile?.scholar_url);
-const hasContact = Boolean(profile?.professional_email || profile?.institution_url || profile?.institution);
+const hasContact = Boolean(profile?.email || profile?.institution_url || profile?.institution);
 const imageDir = "/images/fbbl";
 const featuredAreas = inDisplayOrder(areas.entries).slice(0, 3);
-const team = inDisplayOrder(members.entries);
+const team = inDisplayOrder(members.entries.filter(({ data }) => data.id !== profile?.id));
 const updates = news.entries
   .map(({ data }) => ({ data, href: newsDetailHref(data.slug), ...newsDate(data) }))
   .toSorted((a, b) => b.timestamp - a.timestamp);
@@ -144,12 +146,12 @@ const updates = news.entries
               <article class="profile-card" id="profile">
                 <p class="overline">Principal investigator</p>
                 <h3>{profile.name}</h3>
-                {(profile.department || profile.academic_title) && (
-                  <p class="profile-affiliation">{[profile.academic_title, profile.department].filter(Boolean).join(" · ")}</p>
+                {(profile.department || profile.role) && (
+                  <p class="profile-affiliation">{[profile.role, profile.department].filter(Boolean).join(" · ")}</p>
                 )}
-                {profile.biography && <p>{profile.biography}</p>}
-                {profile.homepage_url && (
-                  <a class="line-link" href={profile.homepage_url}><Icon name="profile" /> View academic profile</a>
+                {profile.biography?.length ? <PortableText value={profile.biography} /> : profile.bio && <p>{profile.bio}</p>}
+                {profile.profile_url && (
+                  <a class="line-link" href={profile.profile_url}><Icon name="profile" /> View academic profile</a>
                 )}
               </article>
             )}
@@ -194,12 +196,12 @@ const updates = news.entries
       <div class="wrap contact-inner">
         <div>
           <h2 id="contact-heading">Contact the lab</h2>
-          {profile.professional_email && <p>For research collaborations and graduate study enquiries, email {profile.name}.</p>}
+          {profile.email && <p>For research collaborations and graduate study enquiries, email {profile.name}.</p>}
         </div>
         <address>
           {profile.department && <span>{profile.department}</span>}
           {profile.institution_url ? <a href={profile.institution_url}><Icon name="website" /> {profile.institution || "University website"}</a> : profile.institution}
-          {profile.professional_email && <a class="contact-email" href={"mailto:" + profile.professional_email}><Icon name="email" /> {profile.professional_email}</a>}
+          {profile.email && <a class="contact-email" href={"mailto:" + profile.email}><Icon name="email" /> {profile.email}</a>}
         </address>
       </div>
     </section>

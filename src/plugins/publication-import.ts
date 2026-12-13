@@ -2,6 +2,7 @@ import type { Block, BlockResponse } from "@emdash-cms/blocks";
 import { ContentSaveRejectedError, definePlugin, definePluginRoute } from "emdash";
 import type { ContentAccess, PluginContext } from "emdash";
 import { parseCalendarDate } from "../utils/lab-content";
+import { findPrincipalInvestigator } from "../utils/principal-investigator";
 import { fetchDoi, fetchOrcid, normalizeDoi, normalizeOrcid } from "./publication-metadata";
 import type { Citation } from "./publication-metadata";
 
@@ -93,9 +94,8 @@ export async function hasPublicationSchema(schema: NonNullable<PluginContext["sc
 }
 
 export async function getProfileOrcid(content: ContentAccess, schema: NonNullable<PluginContext["schema"]>) {
-	if (!await schema.getCollection("professor_profiles")) return;
-	const profiles = await content.list("professor_profiles", { limit: 1, where: { status: "published" } });
-	return normalizeOrcid(profiles.items[0]?.data.orcid_url);
+	const professor = await findPrincipalInvestigator(content, schema);
+	return normalizeOrcid(professor?.data.orcid_url);
 }
 
 function importScreen(defaultOrcid: string, result: Block[] = []): BlockResponse {
