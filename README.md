@@ -67,6 +67,10 @@ The toolbar button is added through a pnpm patch for `@emdash-cms/admin` 1.7.1. 
 
 Crossref and DataCite supply citation details for DOI records when available. ORCID supplies public works and can include citations without a DOI. If a source supplies only the year, the full date stays blank. The DOI link and journal landing page URL are stored independently.
 
+**Nightly ORCID import** runs at 02:00 Bangladesh time (20:00 UTC). It uses the ORCID iD in the published professor profile and automatically publishes new works to the website. The first run looks back 24 hours. Later runs pick up where the previous check left off and skip citations already in EmDash. If publishing fails, the job retries that draft on its next run as long as nobody has edited it. You can correct an imported citation under **Publications** in EmDash and publish the change.
+
+Keep the Node server running for EmDash to run the job on schedule. To pause automatic imports, disable **Nightly ORCID import** under **Plugins**. The manual importer is managed separately.
+
 For an existing database, run `pnpm exec emdash seed seed/seed.json --no-content` to add the directory collections while preserving existing content and schema definitions. For the optional fields on existing collections, add `portrait` (Image), `education` (Text), and `orcid_url` (URL) to Professor Profiles, `portrait` (Image) to Lab Members, `image` (Image) to Research Areas, and `featured_image` (Image) to Lab News if these fields are absent.
 
 To enable publication imports on an existing database, add these optional fields to Publications in EmDash Content Types:

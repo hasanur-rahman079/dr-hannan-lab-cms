@@ -186,6 +186,7 @@ interface OrcidIds {
 
 interface OrcidWork {
 	"put-code": number;
+	"created-date"?: { value?: number };
 	type: string;
 	title?: { title?: OrcidValue };
 	"external-ids"?: OrcidIds;
@@ -237,7 +238,7 @@ function mergeCitation(orcid: Citation, registered?: Citation): Citation {
 	};
 }
 
-export async function fetchOrcid(fetchProvider: ProviderFetch, id: string) {
+export async function fetchOrcid(fetchProvider: ProviderFetch, id: string, createdSince?: number) {
 	const base = `https://pub.orcid.org/v3.0/${id}/works`;
 	const result = await providerJson<{ group: Array<{ "work-summary": OrcidWork[]; "external-ids"?: OrcidIds }> }>(
 		fetchProvider, base, "ORCID",
@@ -245,7 +246,14 @@ export async function fetchOrcid(fetchProvider: ProviderFetch, id: string) {
 	if (!result) throw new Error("No public ORCID record was found for that iD.");
 	if (!Array.isArray(result.group)) throw new Error("ORCID returned an unexpected response. Try again in a moment.");
 
-	const works = result.group.flatMap((group) => {
+	const groups = createdSince === undefined ? result.group : result.group.filter((group) => {
+		// ORCID groups versions of the same work. Use its earliest recorded addition.
+		const dates = (group["work-summary"] ?? []).map((work) => work["created-date"]?.value);
+		const created = dates.reduce<number>((earliest, date) =>
+			typeof date === "number" && Number.isFinite(date) ? Math.min(earliest, date) : earliest, Infinity);
+		return Number.isFinite(created) && created >= createdSince;
+	});
+	const works = groups.flatMap((group) => {
 		const work = group["work-summary"]?.find((entry) => publicationTypes.has(entry.type) && Number.isSafeInteger(entry["put-code"]));
 		if (!work) return [];
 		const doi = orcidDoi(work["external-ids"]) ?? normalizeDoi(work.url?.value) ?? orcidDoi(group["external-ids"]);
@@ -301,5 +309,5 @@ export async function fetchOrcid(fetchProvider: ProviderFetch, id: string) {
 			if ((doi && !richer) || (!doi && !detail)) sourceWarnings++;
 		}
 	}
-	return { citations, skipped: result.group.length - works.length + untitled, sourceWarnings };
+	return { citations, skipped: groups.length - works.length + untitled, sourceWarnings };
 }

@@ -1,6 +1,6 @@
 import type { Block, BlockResponse } from "@emdash-cms/blocks";
 import { ContentSaveRejectedError, definePlugin, definePluginRoute } from "emdash";
-import type { ContentAccess } from "emdash";
+import type { ContentAccess, PluginContext } from "emdash";
 import { parseCalendarDate } from "../utils/lab-content";
 import { fetchDoi, fetchOrcid, normalizeDoi, normalizeOrcid } from "./publication-metadata";
 import type { Citation } from "./publication-metadata";
@@ -9,7 +9,6 @@ const collection = "publications";
 const page = "/import";
 const extraFields = ["publication_date", "volume", "issue", "pages", "journal_url", "serial_number", "issn"];
 type PublicationItem = Awaited<ReturnType<ContentAccess["list"]>>["items"][number];
-type WritableContent = ContentAccess & Required<Pick<ContentAccess, "create">>;
 
 function record(value: unknown): Record<string, unknown> | undefined {
 	return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
@@ -53,7 +52,9 @@ async function duplicateWarning(content: ContentAccess, fields: Record<string, u
 // The standalone server has one writer for publication imports. Recheck the CMS
 // after metadata lookup so overlapping imports and retries see earlier drafts.
 let importQueue = Promise.resolve();
-function saveDrafts(content: WritableContent, citations: Citation[]) {
+export function saveDrafts(content: ContentAccess, citations: Citation[]) {
+	const create = content.create?.bind(content);
+	if (!create) throw new Error("Publication importer cannot create drafts.");
 	const write = importQueue.then(async () => {
 		const existing = await Array.fromAsync(listPublications(content));
 		const added: PublicationItem[] = [];
@@ -71,7 +72,7 @@ function saveDrafts(content: WritableContent, citations: Citation[]) {
 				continue;
 			}
 			try {
-				const item = await content.create(collection, { ...fields, serial_number: serial + 1 });
+				const item = await create(collection, { ...fields, serial_number: serial + 1 });
 				added.push(item);
 				existing.push(item);
 				serial++;
@@ -84,6 +85,17 @@ function saveDrafts(content: WritableContent, citations: Citation[]) {
 	});
 	importQueue = write.then(() => undefined, () => undefined);
 	return write;
+}
+
+export async function hasPublicationSchema(schema: NonNullable<PluginContext["schema"]>) {
+	const definition = await schema.getCollection(collection);
+	return !!definition && extraFields.every((slug) => definition.fields.some((field) => field.slug === slug));
+}
+
+export async function getProfileOrcid(content: ContentAccess, schema: NonNullable<PluginContext["schema"]>) {
+	if (!await schema.getCollection("professor_profiles")) return;
+	const profiles = await content.list("professor_profiles", { limit: 1, where: { status: "published" } });
+	return normalizeOrcid(profiles.items[0]?.data.orcid_url);
 }
 
 function importScreen(defaultOrcid: string, result: Block[] = []): BlockResponse {
@@ -161,14 +173,11 @@ export function createPlugin() {
 						return { blocks: [] };
 					}
 
-					const schema = await ctx.schema.getCollection(collection);
-					if (!schema || extraFields.some((slug) => !schema.fields.some((field) => field.slug === slug))) {
+					if (!await hasPublicationSchema(ctx.schema)) {
 						return { blocks: [{ type: "banner", variant: "error", title: "Publications needs a schema update", description: "Add the publication fields listed in the project README, then reload this page." }] };
 					}
 
-					const profileSchema = await ctx.schema.getCollection("professor_profiles");
-					const profiles = profileSchema && await ctx.content.list("professor_profiles", { limit: 1, where: { status: "published" } });
-					const defaultOrcid = normalizeOrcid(profiles?.items[0]?.data.orcid_url) ?? "";
+					const defaultOrcid = await getProfileOrcid(ctx.content, ctx.schema) ?? "";
 					if (input.type === "page_load") return importScreen(defaultOrcid);
 
 					const value = record(input.values)?.identifier;
@@ -189,7 +198,7 @@ export function createPlugin() {
 					} catch (err) {
 						return error(err instanceof Error ? err.message : "Publication metadata could not be loaded.");
 					}
-					const { added, duplicates, failed } = await saveDrafts(ctx.content as WritableContent, metadata.citations);
+					const { added, duplicates, failed } = await saveDrafts(ctx.content, metadata.citations);
 					const summary = action === "doi" && duplicates.length
 						? "A publication with this DOI or title already exists."
 						: `${added.length} draft${added.length === 1 ? "" : "s"} created.`;
