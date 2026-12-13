@@ -73,6 +73,8 @@ export interface LabMember {
   education?: { "qualification": string; "institution"?: string | null; "year"?: number | null }[];
   completion_year?: number;
   current_position?: string;
+  current_institution?: string;
+  current_country?: string;
   display_order?: number;
   createdAt: Date;
   updatedAt: Date;

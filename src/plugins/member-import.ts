@@ -8,12 +8,16 @@ const collection = "lab_members";
 const page = "/import";
 const panelRoute = "editor/orcid-autofill";
 const requiredFields = ["name", "orcid_url", "education"] as const;
-const draftFields = [
+const readDraftFields = [
 	"name",
+	"member_status",
 	"role",
 	"department",
 	"institution",
 	"country",
+	"current_position",
+	"current_institution",
+	"current_country",
 	"email",
 	"profile_url",
 	"scholar_url",
@@ -26,6 +30,7 @@ const draftFields = [
 	"research_interests",
 	"education",
 ] as const;
+const patchDraftFields = readDraftFields.filter((field) => field !== "member_status");
 type MemberItem = Awaited<ReturnType<ContentAccess["list"]>>["items"][number];
 
 function record(value: unknown): Record<string, unknown> | undefined {
@@ -64,16 +69,22 @@ export async function hasMemberSchema(schema: NonNullable<PluginContext["schema"
 	return Boolean(definition && requiredFields.every((slug) => definition.fields.some((field) => field.slug === slug)));
 }
 
-function memberFieldsObject(profile: OrcidProfile): Record<string, unknown> {
+function memberFieldsObject(profile: OrcidProfile, isAlumni = false): Record<string, unknown> {
 	const fields: Record<string, unknown> = {
 		name: profile.name,
 		orcid_url: profile.orcid_url,
-		member_status: "active",
 	};
-	if (profile.role) fields.role = profile.role;
-	if (profile.department) fields.department = profile.department;
-	if (profile.institution) fields.institution = profile.institution;
-	if (profile.country) fields.country = profile.country;
+	if (isAlumni) {
+		if (profile.role) fields.current_position = profile.role;
+		if (profile.institution) fields.current_institution = profile.institution;
+		if (profile.country) fields.current_country = profile.country;
+	} else {
+		fields.member_status = "active";
+		if (profile.role) fields.role = profile.role;
+		if (profile.department) fields.department = profile.department;
+		if (profile.institution) fields.institution = profile.institution;
+		if (profile.country) fields.country = profile.country;
+	}
 	if (profile.email) fields.email = profile.email;
 	if (profile.profile_url) fields.profile_url = profile.profile_url;
 	if (profile.scholar_url) fields.scholar_url = profile.scholar_url;
@@ -87,8 +98,8 @@ function memberFieldsObject(profile: OrcidProfile): Record<string, unknown> {
 	return fields;
 }
 
-function toMemberPatch(profile: OrcidProfile): EditorDraftPatchOperation[] {
-	const entries = Object.entries(memberFieldsObject(profile)).filter(([field]) => field !== "member_status");
+function toMemberPatch(profile: OrcidProfile, isAlumni: boolean): EditorDraftPatchOperation[] {
+	const entries = Object.entries(memberFieldsObject(profile, isAlumni)).filter(([field]) => field !== "member_status");
 	return entries.map(([field, value]) => ({ op: "set", field, value }));
 }
 
@@ -192,8 +203,8 @@ export function createPlugin() {
 				route: panelRoute,
 				collections: [collection],
 				draft: {
-					read: { fields: [...draftFields] },
-					patch: { fields: [...draftFields] },
+					read: { fields: [...readDraftFields] },
+					patch: { fields: [...patchDraftFields] },
 				},
 			}],
 		},
@@ -328,6 +339,11 @@ export function createPlugin() {
 						});
 					}
 
+					const draftFields = record(record(input.draft)?.fields);
+					const saved = entry ? await ctx.content.get(collection, entry.id) : null;
+					const statusValue = draftFields?.member_status ?? saved?.data.member_status;
+					const isAlumni = typeof statusValue === "string" && statusValue.trim().toLowerCase() === "alumni";
+
 					const notes = [
 						profile.education.length ? `${profile.education.length} education ${profile.education.length === 1 ? "entry" : "entries"}` : "",
 						profile.bio ? "bio" : "",
@@ -339,13 +355,13 @@ export function createPlugin() {
 						variant: "default",
 						title: `Pre-filled profile for ${profile.name}`,
 						description: notes.length
-							? `Loaded affiliation and ${notes.join(", ")} into this draft—save or publish when ready.`
-							: "Loaded profile into this draft—save or publish when ready.",
+							? `Loaded ${isAlumni ? "current alumni position/location" : "affiliation"} and ${notes.join(", ")} into this draft—save or publish when ready.`
+							: `Loaded ${isAlumni ? "alumni " : ""}profile into this draft—save or publish when ready.`,
 					}], {
 						toast: { message: "Lab member fields pre-filled for review.", type: "success" },
 						patch: {
 							type: "editor-draft-patch",
-							operations: toMemberPatch(profile),
+							operations: toMemberPatch(profile, isAlumni),
 						},
 					});
 				},

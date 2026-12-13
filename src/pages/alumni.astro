@@ -3,7 +3,7 @@ import Icon from "../components/Icon.astro";
 import { getEmDashCollection } from "emdash";
 import DirectoryCard from "../components/DirectoryCard.astro";
 import LabLayout from "../layouts/LabLayout.astro";
-import { inDisplayOrder, isAlumniMember, memberProfileLink } from "../utils/lab-content";
+import { alumniAffiliation, inDisplayOrder, isAlumniMember, memberProfileLink } from "../utils/lab-content";
 import { getPrincipalInvestigator } from "../utils/principal-investigator";
 
 const [profiles, result] = await Promise.all([
@@ -34,7 +34,7 @@ const alumni = inDisplayOrder(
                 name={data.name}
                 image={data.portrait}
                 role={[data.role || data.role_category, data.completion_year].filter(Boolean).join(" · ")}
-                affiliation={[data.current_position, data.institution, data.country].filter(Boolean).join(" · ")}
+                affiliation={alumniAffiliation(data)}
                 summary={data.bio}
                 link={memberProfileLink(data)}
                 email={data.email}

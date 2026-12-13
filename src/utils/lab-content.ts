@@ -1,5 +1,7 @@
 import { getTermsForEntries } from "emdash";
-import type { FundingBodyItem, LabMember, Post } from "../../emdash-env";
+import type { LabMember, Post, ResearchProject } from "../../emdash-env";
+
+export type FundingBodyItem = NonNullable<ResearchProject["funding_bodies"]>[number];
 
 export const ROLE_CATEGORIES = [
 	"Principal Investigator",
@@ -43,6 +45,33 @@ export function isAlumniMember(member: { member_status?: string }) {
 /** Treat unset member_status as active so legacy member records stay visible. */
 export function isActiveMember(member: { member_status?: string }) {
 	return !isAlumniMember(member);
+}
+
+/** Resolve the member's current country (prefers alumni current_country when present). */
+export function memberCurrentCountry(
+	member: Pick<LabMember, "member_status" | "country" | "current_country">,
+): string | undefined {
+	if (isAlumniMember(member)) return member.current_country?.trim() || member.country?.trim() || undefined;
+	return member.country?.trim() || undefined;
+}
+
+/** Format an alumni member's current role/location without mixing in old home lab institution. */
+export function alumniAffiliation(
+	member: Pick<LabMember, "member_status" | "current_position" | "current_institution" | "current_country" | "institution" | "country">,
+): string | undefined {
+	const country = memberCurrentCountry(member);
+	if (member.current_position?.trim() || member.current_institution?.trim()) {
+		return [member.current_position?.trim(), member.current_institution?.trim(), country].filter(Boolean).join(" · ") || undefined;
+	}
+	return [member.institution?.trim(), country].filter(Boolean).join(" · ") || undefined;
+}
+
+export function isMemberAbroad(
+	member: Pick<LabMember, "member_status" | "country" | "current_country">,
+	homeCountry?: string,
+): boolean {
+	const current = memberCurrentCountry(member);
+	return Boolean(homeCountry && current && current !== homeCountry);
 }
 
 export function researchDetailHref(kind: "areas" | "projects", slug: string | null) {
