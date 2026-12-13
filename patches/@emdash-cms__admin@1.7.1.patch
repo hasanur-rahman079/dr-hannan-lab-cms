@@ -1,5 +1,5 @@
 diff --git a/dist/App-CpdiRFzC.js b/dist/App-CpdiRFzC.js
-index 38cab1af729f7c43e538b8e6c38d5de6ba434922..7b69624774f58c0d7fa94d6dcdf4a52ccb2144ce 100644
+index 38cab1af729f7c43e538b8e6c38d5de6ba434922..dcc382e3591fe1da0b4ff49ca9f417476d367e3f 100644
 --- a/dist/App-CpdiRFzC.js
 +++ b/dist/App-CpdiRFzC.js
 @@ -1,3 +1,4 @@
@@ -17,15 +17,17 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..7b69624774f58c0d7fa94d6dcdf4a52c
  	const trashColSpan = i18n$11 ? 4 : 3;
  	const titleSortField = titleField ?? "title";
  	const dateSortField = dateField ?? "updatedAt";
-@@ -56304,6 +56306,7 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
+@@ -56304,6 +56306,9 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
  		}
  	];
  	const tabPagination = activeTab === "all" ? pagination : trashPagination;
-+	const importAction = COLLECTION_IMPORT_ACTIONS[collection];
++	const importActions = (COLLECTION_IMPORT_ACTIONS[collection] ?? []).filter(
++		(action) => pluginStates?.[action.pluginId]?.enabled && hasContentPermission({ role: userRole }, action.permission ?? "content:edit_any")
++	);
  	return /* @__PURE__ */ jsxs("div", {
  		className: !!tabPagination && tabPagination.totalCount > 0 ? "flex min-h-full flex-col gap-4 [&_tbody_*]:scroll-mb-48" : "space-y-4",
  		children: [
-@@ -56321,15 +56324,23 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
+@@ -56321,15 +56326,21 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
  						onChange: onLocaleChange,
  						size: "sm"
  					})]
@@ -41,9 +43,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..7b69624774f58c0d7fa94d6dcdf4a52c
 +				}), /* @__PURE__ */ jsxs("div", {
 +					className: "flex flex-wrap items-center gap-2",
 +					children: [
-+						importAction && pluginStates?.[importAction.pluginId]?.enabled &&
-+							hasContentPermission({ role: userRole }, "content:edit_any") &&
-+							/* @__PURE__ */ jsx(CollectionImportDialog, { config: importAction }),
++						...importActions.map((action) => /* @__PURE__ */ jsx(CollectionImportDialog, { config: action }, `${action.pluginId}:${action.page}`)),
 +						/* @__PURE__ */ jsx(RouterLinkButton, {
 +							to: "/content/$collection/new",
 +							params: { collection },
@@ -163,36 +163,49 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..7b69624774f58c0d7fa94d6dcdf4a52c
  function formatListColumnValue(column, value, { emptyLabel, falseLabel, locale, trueLabel }) {
  	if (value === null || value === void 0 || value === "") return emptyLabel;
  	const optionLabel = (optionValue) => {
-@@ -75549,6 +75614,82 @@ function RequireAdmin({ children }) {
+@@ -75549,6 +75614,96 @@ function RequireAdmin({ children }) {
  }
  
  //#endregion
 +const COLLECTION_IMPORT_ACTIONS = {
-+	publications: {
-+		pluginId: "publication-import",
-+		page: "/import",
-+		buttonLabel: "Import publications",
-+		dialogTitle: "Import publications",
-+		titleId: "publication-import-title",
-+	},
-+	lab_collaborators: {
++	publications: [
++		{
++			pluginId: "publication-import",
++			page: "/enrich",
++			icon: "sparkle",
++			buttonLabel: "Enrich metadata",
++			dialogTitle: "Enrich missing publication metadata",
++			titleId: "publication-enrich-title",
++		},
++		{
++			pluginId: "publication-import",
++			page: "/import",
++			icon: "download",
++			buttonLabel: "Import publications",
++			dialogTitle: "Import publications",
++			titleId: "publication-import-title",
++		},
++	],
++	lab_collaborators: [{
 +		pluginId: "collaborator-import",
 +		page: "/import",
++		icon: "download",
 +		buttonLabel: "Import by ORCID",
 +		dialogTitle: "Import collaborator by ORCID",
 +		titleId: "collaborator-import-title",
-+	},
-+	lab_members: {
++	}],
++	lab_members: [{
 +		pluginId: "member-import",
 +		page: "/import",
++		icon: "download",
 +		buttonLabel: "Import by ORCID",
 +		dialogTitle: "Import lab member by ORCID",
 +		titleId: "member-import-title",
-+	},
++	}],
 +};
 +function CollectionImportDialog({ config }) {
 +	const dialog = useRef(null);
-+	const [started, setStarted] = useState(false);
++	const [open, setOpen] = useState(false);
 +	const queryClient = useQueryClient();
 +	const refreshCollection = useCallback(() => {
 +		void invalidateContentViews(queryClient);
@@ -202,17 +215,18 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..7b69624774f58c0d7fa94d6dcdf4a52c
 +			jsx(Button, {
 +				type: "button",
 +				variant: "secondary",
-+				icon: jsx(DownloadSimple, {}),
++				icon: jsx(config.icon === "sparkle" ? Sparkle : DownloadSimple, {}),
 +				"aria-haspopup": "dialog",
 +				onClick: () => {
-+					dialog.current.showModal();
-+					setStarted(true);
++					setOpen(true);
++					dialog.current?.showModal();
 +				},
 +				children: config.buttonLabel
 +			}),
 +			jsxs("dialog", {
 +				ref: dialog,
 +				"aria-labelledby": config.titleId,
++				onClose: () => setOpen(false),
 +				onClick: (event) => {
 +					if (event.target instanceof Element && event.target.closest("a[href]")) dialog.current?.close();
 +				},
@@ -232,7 +246,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..7b69624774f58c0d7fa94d6dcdf4a52c
 +							})
 +						]
 +					}),
-+					started && jsx(SandboxedPluginPage, {
++					open && jsx(SandboxedPluginPage, {
 +						pluginId: config.pluginId,
 +						page: config.page,
 +						onSubmitSettled: refreshCollection
@@ -246,18 +260,18 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..7b69624774f58c0d7fa94d6dcdf4a52c
  //#region src/components/SandboxedPluginPage.tsx
  /**
  * SandboxedPluginPage
-@@ -75556,8 +75697,9 @@ function RequireAdmin({ children }) {
+@@ -75556,8 +75711,9 @@ function RequireAdmin({ children }) {
  * Renders a plugin's admin page using Block Kit. Sends page_load/block_action/form_submit
  * interactions to the plugin's admin route and renders the returned blocks.
  */
 -function SandboxedPluginPage({ pluginId, page }) {
 +function SandboxedPluginPage({ pluginId, page, onSubmitSettled }) {
  	const { _: _t } = useLingui();
-+	const isPublicationImport = (pluginId === "publication-import" || pluginId === "collaborator-import" || pluginId === "member-import") && page === "/import";
++	const isPublicationImport = (pluginId === "publication-import" || pluginId === "collaborator-import" || pluginId === "member-import") && (page === "/import" || page === "/enrich");
  	const [blocks, setBlocks] = useState([]);
  	const [loading, setLoading] = useState(true);
  	const [pending, setPending] = useState(false);
-@@ -75616,6 +75758,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75616,6 +75772,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  				message: "Failed to communicate with plugin"
  			}));
  		} finally {
@@ -265,7 +279,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..7b69624774f58c0d7fa94d6dcdf4a52c
  			if (generation === requestGeneration.current) {
  				if (showLoading) setLoading(false);
  				setPending(false);
-@@ -75624,6 +75767,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75624,6 +75781,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  	}, [
  		page,
  		pluginId,
@@ -273,7 +287,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..7b69624774f58c0d7fa94d6dcdf4a52c
  		_t
  	]);
  	useEffect(() => {
-@@ -75637,8 +75781,8 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75637,8 +75795,8 @@ function SandboxedPluginPage({ pluginId, page }) {
  		};
  	}, [sendInteraction, page]);
  	const handleAction = useCallback((interaction) => {
@@ -284,7 +298,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..7b69624774f58c0d7fa94d6dcdf4a52c
  	if (loading) return /* @__PURE__ */ jsx("div", {
  		className: "flex items-center justify-center py-16",
  		children: /* @__PURE__ */ jsx(Loader, {
-@@ -75666,7 +75810,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75666,7 +75824,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  		})
  	});
  	return /* @__PURE__ */ jsxs("div", {
@@ -293,7 +307,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..7b69624774f58c0d7fa94d6dcdf4a52c
  		children: [
  			toast && /* @__PURE__ */ jsx("div", {
  				className: `fixed end-4 top-4 z-50 rounded-lg border px-4 py-3 text-sm shadow-lg ${toast.type === "success" ? "border-kumo-success/50 bg-kumo-success-tint text-kumo-success" : toast.type === "error" ? "border-kumo-danger/50 bg-kumo-danger/10 text-kumo-danger" : "border-kumo-info/50 bg-kumo-info-tint text-kumo-info"}`,
-@@ -75674,6 +75818,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75674,6 +75832,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  			}),
  			/* @__PURE__ */ jsx("div", {
  				"aria-busy": pending || void 0,
@@ -301,7 +315,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..7b69624774f58c0d7fa94d6dcdf4a52c
  				className: pending ? "opacity-60 transition-opacity" : "transition-opacity",
  				children: /* @__PURE__ */ jsx(BlockRenderer, {
  					blocks,
-@@ -102743,9 +102888,20 @@ function PluginPage() {
+@@ -102743,9 +102902,20 @@ function PluginPage() {
  	const pagePath = "/" + (_splat || "");
  	const PluginComponent = usePluginPage(pluginId, pagePath);
  	if (PluginComponent) return /* @__PURE__ */ jsx(PluginComponent, {});
@@ -309,7 +323,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..7b69624774f58c0d7fa94d6dcdf4a52c
 -		pluginId,
 -		page: pagePath
 +	const content = /* @__PURE__ */ jsx(SandboxedPluginPage, { pluginId, page: pagePath });
-+	const importPage = Object.values(COLLECTION_IMPORT_ACTIONS).find((entry) => entry.pluginId === pluginId && entry.page === pagePath);
++	const importPage = Object.values(COLLECTION_IMPORT_ACTIONS).flat().find((entry) => entry.pluginId === pluginId && entry.page === pagePath);
 +	if (!importPage) return content;
 +	return /* @__PURE__ */ jsxs("section", {
 +		className: "publication-import-page",

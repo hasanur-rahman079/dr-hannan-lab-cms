@@ -146,7 +146,7 @@ function fromDatacite(work: DataciteWork, doi: string): Citation | undefined {
 	};
 }
 
-async function providerJson<T>(fetchProvider: ProviderFetch, url: string, provider: string): Promise<T | undefined> {
+export async function providerJson<T>(fetchProvider: ProviderFetch, url: string, provider: string): Promise<T | undefined> {
 	let response: Response;
 	try {
 		response = await fetchProvider(url, {
@@ -173,6 +173,59 @@ export async function fetchDoi(fetchProvider: ProviderFetch, doi: string) {
 		fetchProvider, `https://api.crossref.org/works/${encodeURIComponent(doi)}`, "Crossref",
 	);
 	return (result?.message && fromCrossref(result.message, doi)) ?? await fetchDatacite(fetchProvider, doi);
+}
+
+function normTitle(value: string): string {
+	return value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+function surnameTokens(authors: unknown): Set<string> {
+	if (typeof authors !== "string") return new Set();
+	const tokens = authors.split(",").flatMap((person) => {
+		const parts = person.trim().split(/\s+/).filter(Boolean);
+		const last = parts.at(-1)?.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+		return last && last.length >= 2 ? [last] : [];
+	});
+	return new Set(tokens);
+}
+
+export async function searchCrossrefByTitle(
+	fetchProvider: ProviderFetch,
+	title: string,
+	year?: unknown,
+	authors?: unknown,
+): Promise<Citation | undefined> {
+	const cleanTitle = plainText(title);
+	if (!cleanTitle || cleanTitle.length < 8) return;
+
+	const params = new URLSearchParams({ "query.title": cleanTitle, rows: "5" });
+	const result = await providerJson<{ message?: { items?: CrossrefWork[] } }>(
+		fetchProvider, `https://api.crossref.org/works?${params}`, "Crossref",
+	);
+	const targetNorm = normTitle(cleanTitle);
+	const targetMain = normTitle(cleanTitle.split(/:\s+/)[0]);
+	const targetSurnames = surnameTokens(authors);
+	const targetYear = typeof year === "number" && Number.isInteger(year) ? year : undefined;
+
+	for (const work of result?.message?.items ?? []) {
+		const doi = normalizeDoi(work.DOI);
+		const citation = doi && fromCrossref(work, doi);
+		if (!citation) continue;
+
+		const candNorm = normTitle(citation.title);
+		const candMain = normTitle(citation.title.split(/:\s+/)[0]);
+		const titleMatches = candNorm === targetNorm || (targetMain.length >= 25 && candMain === targetMain);
+		if (!titleMatches) continue;
+
+		if (targetYear !== undefined && citation.publication_year !== undefined &&
+			Math.abs(citation.publication_year - targetYear) > 1) continue;
+
+		if (targetSurnames.size > 0) {
+			const candSurnames = surnameTokens(citation.authors);
+			if (candSurnames.size > 0 && ![...targetSurnames].some((s) => candSurnames.has(s))) continue;
+		}
+		return citation;
+	}
 }
 
 interface OrcidValue { value?: string }

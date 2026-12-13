@@ -30,6 +30,9 @@ try {
 		if (orderedFields.some((name, index) => name !== currentFields[index])) {
 			await db.transaction().execute((trx) => new SchemaRegistry(trx).reorderFields(slug, orderedFields));
 		}
+		if (definition.admin) {
+			await registry.updateCollection(slug, { admin: definition.admin });
+		}
 		console.log(`Synced "${slug}":`, orderedFields.join(", "));
 	}
 } finally {

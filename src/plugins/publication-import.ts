@@ -6,6 +6,7 @@ import { parseCalendarDate } from "../utils/lab-content";
 import { findPrincipalInvestigator } from "../utils/principal-investigator";
 import { formatSyncDate } from "../utils/sync-date";
 import { fetchPubmed, parseBibtex, parsePubmedIds } from "./publication-batch-sources";
+import { enrichCheckedKey, enrichPublicationBatch, enrichScreen, scanPublications } from "./publication-enrich";
 import { fetchDoi, fetchOrcid, normalizeDoi, normalizeOrcid } from "./publication-metadata";
 import type { Citation } from "./publication-metadata";
 
@@ -202,7 +203,12 @@ export function createPlugin() {
 		displayName: "Publication import",
 		capabilities: ["content:write", "network:request", "schema:read", "hooks.content-policy:register"],
 		allowedHosts: ["api.crossref.org", "api.datacite.org", "pub.orcid.org", "eutils.ncbi.nlm.nih.gov"],
-		admin: { pages: [{ path: page, label: "Import publications", icon: "download" }] },
+		admin: {
+			pages: [
+				{ path: page, label: "Import publications", icon: "download" },
+				{ path: "/enrich", label: "Enrich publications", icon: "sparkle" },
+			],
+		},
 		hooks: {
 			"content:beforeSave": {
 				errorPolicy: "abort",
@@ -236,7 +242,69 @@ export function createPlugin() {
 				request: { body: "json", maxBytes: 512 * 1024 },
 				async handler(ctx): Promise<BlockResponse> {
 					const input = record(ctx.input);
+					const routePage = typeof input?.page === "string" ? input.page : page;
 					const action = input?.action_id;
+					if (routePage === "/enrich") {
+						if (!ctx.content?.update || !ctx.http || !ctx.schema) return { blocks: [] };
+						if (!await hasPublicationSchema(ctx.schema)) {
+							return { blocks: [{ type: "banner", variant: "error", title: "Publications needs a schema update", description: "Add the publication fields listed in the project README, then reload this page." }] };
+						}
+						if (input?.type === "block_action" && action === "enrich-reset") {
+							await ctx.kv.delete(enrichCheckedKey);
+							const allItems = await Array.fromAsync(listPublications(ctx.content));
+							const scan = scanPublications(allItems, {});
+							return enrichScreen(scan, 0, [{
+								type: "banner",
+								variant: "default",
+								title: "Scan history cleared",
+								description: `${scan.queued.length} publication${scan.queued.length === 1 ? "" : "s"} queued to check.`,
+							}], { message: "Scan history cleared.", type: "info" });
+						}
+
+						let checkedMap = await ctx.kv.get<Record<string, string>>(enrichCheckedKey) ?? {};
+						const allItems = await Array.fromAsync(listPublications(ctx.content));
+						if (input?.type === "page_load") {
+							return enrichScreen(scanPublications(allItems, checkedMap), Object.keys(checkedMap).length);
+						}
+						if (input?.type !== "form_submit" || action !== "enrich") return { blocks: [] };
+
+						const summary = await enrichPublicationBatch(
+							ctx.content as typeof ctx.content & { update: NonNullable<typeof ctx.content.update> },
+							ctx.http.fetch,
+							allItems,
+							checkedMap,
+						);
+						checkedMap = summary.checkedMap;
+						await ctx.kv.set(enrichCheckedKey, checkedMap);
+						const refreshed = await Array.fromAsync(listPublications(ctx.content));
+						const scan = scanPublications(refreshed, checkedMap);
+
+						const counts = [
+							summary.doisAdded ? `${summary.doisAdded} DOI${summary.doisAdded === 1 ? "" : "s"} matched.` : "",
+							summary.abstractsAdded ? `${summary.abstractsAdded} abstract${summary.abstractsAdded === 1 ? "" : "s"} added.` : "",
+							summary.skipped ? `${summary.skipped} had no new match upstream.` : "",
+							summary.duplicateDois ? `${summary.duplicateDois} duplicate DOI match skipped.` : "",
+							summary.remaining ? `${summary.remaining} more publication${summary.remaining === 1 ? "" : "s"} still queued.` : "",
+							summary.failed ? `${summary.failed} could not be saved.` : "",
+						].filter(Boolean).join(" ");
+						const result: Block[] = [{
+							type: "banner",
+							variant: summary.failed ? "alert" : "default",
+							title: `Updated ${summary.updated} publication${summary.updated === 1 ? "" : "s"}.`,
+							description: counts || undefined,
+						}];
+						if (summary.updatedTitles.length) {
+							result.push({
+								type: "context",
+								text: `Enriched: ${summary.updatedTitles.join(" · ")}${summary.updated > summary.updatedTitles.length ? " · …" : ""}`,
+							});
+						}
+						return enrichScreen(scan, Object.keys(checkedMap).length, result, {
+							message: `Updated ${summary.updated} publication${summary.updated === 1 ? "" : "s"}.`,
+							type: summary.updated > 0 ? "success" : "info",
+						});
+					}
+
 					const isImportAction = action === "doi" || action === "orcid" || action === "pubmed" || action === "bibtex";
 					if (!ctx.content?.create || !ctx.http || !ctx.schema ||
 						(input?.type !== "page_load" && (input?.type !== "form_submit" || !isImportAction))) {

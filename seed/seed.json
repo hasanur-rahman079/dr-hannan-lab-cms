@@ -145,6 +145,9 @@
     },
     {
       "slug": "publications",
+      "admin": {
+        "listColumns": ["publication_date", "publication_year"]
+      },
       "fields": [
         {
           "slug": "title",
