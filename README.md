@@ -61,7 +61,23 @@ Write the preview in Short description for a research area or Summary for a proj
 
 In Lab News, use Summary for the listing and Article body for the full story. Each published item has its own page. Add a Featured image or Related link when needed.
 
+In EmDash, open **Import publications** from the sidebar. Enter a DOI to create one draft, or use the ORCID iD from the published professor profile to import a bibliography. Run the ORCID import again to find new works. Imported records are drafts until an editor publishes them. Existing citations are skipped, and the editor checks for an existing DOI or serial number when saving. The importer assigns the next available serial number, which you can edit. ISSN identifies the journal and can repeat across publications.
+
+Crossref and DataCite supply citation details for DOI records when available. ORCID supplies public works and can include citations without a DOI. If a source supplies only the year, the full date stays blank. The DOI link and journal landing page URL are stored independently.
+
 For an existing database, run `pnpm exec emdash seed seed/seed.json --no-content` to add the directory collections while preserving existing content and schema definitions. For the optional fields on existing collections, add `portrait` (Image), `education` (Text), and `orcid_url` (URL) to Professor Profiles, `portrait` (Image) to Lab Members, `image` (Image) to Research Areas, and `featured_image` (Image) to Lab News if these fields are absent.
+
+To enable publication imports on an existing database, add these optional fields to Publications in EmDash Content Types:
+
+| Field key | Label | Type |
+| --- | --- | --- |
+| `serial_number` | Serial number | Integer |
+| `publication_date` | Published date (YYYY-MM-DD) | Text (single line) |
+| `volume` | Volume | Text (single line) |
+| `issue` | Issue | Text (single line) |
+| `pages` | Pages or article number | Text (single line) |
+| `journal_url` | Journal landing page URL | URL |
+| `issn` | Journal ISSN | Text (single line) |
 
 To enable research detail editing on an existing database, add the `details` (Rich Text) field to both research collections and set their URL patterns to `/research/areas/{slug}` and `/research/projects/{slug}` respectively. Enable drafts, revisions, and preview in both collections for the editor preview workflow.
 

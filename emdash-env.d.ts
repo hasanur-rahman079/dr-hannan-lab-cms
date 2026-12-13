@@ -143,8 +143,15 @@ export interface Publication {
   title: string;
   authors?: string;
   journal?: string;
+  publication_date?: string;
   publication_year?: number;
+  volume?: string;
+  issue?: string;
+  pages?: string;
   doi_url?: string;
+  journal_url?: string;
+  serial_number?: number;
+  issn?: string;
   scholar_url?: string;
   abstract?: string;
   createdAt: Date;

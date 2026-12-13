@@ -1,0 +1,305 @@
+import { decodeHTML } from "entities";
+import { parseCalendarDate } from "../utils/lab-content";
+
+export interface Citation {
+	title: string;
+	authors?: string;
+	journal?: string;
+	publication_date?: string;
+	publication_year?: number;
+	volume?: string;
+	issue?: string;
+	pages?: string;
+	doi_url?: string;
+	journal_url?: string;
+	issn?: string;
+	abstract?: string;
+}
+
+type ProviderFetch = (url: string, options: RequestInit) => Promise<Response>;
+
+function plainText(value: unknown): string | undefined {
+	if (typeof value !== "string") return;
+	return decodeHTML(value.replace(/<[^>]*>/g, "")).replace(/\s+/g, " ").trim() || undefined;
+}
+
+function names(values: Array<unknown>): string | undefined {
+	return values.map(plainText).filter(Boolean).join(", ") || undefined;
+}
+
+export function normalizeDoi(value: unknown): string | undefined {
+	if (typeof value !== "string" || value.length > 1024) return;
+	let doi = value.trim().replace(/^doi:\s*/i, "");
+	if (/^https?:\/\//i.test(doi)) {
+		try {
+			const url = new URL(doi);
+			if (!["doi.org", "dx.doi.org"].includes(url.hostname) || url.port || url.username || url.password) return;
+			doi = decodeURIComponent(url.pathname.slice(1));
+		} catch {
+			return;
+		}
+	}
+	if (/^10\.\d{4,9}\/[^\s\u0000-\u001f\u007f]+$/u.test(doi)) return doi.toLowerCase();
+}
+
+function doiUrl(doi: string): string {
+	return `https://doi.org/${doi.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+export function normalizeOrcid(value: unknown): string | undefined {
+	if (typeof value !== "string" || value.length > 128) return;
+	const id = value.trim().replace(/^https?:\/\/orcid\.org\//i, "").replace(/\/$/, "").toUpperCase();
+	if (!/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(id)) return;
+	const digits = id.replaceAll("-", "");
+	const total = [...digits.slice(0, -1)].reduce((sum, digit) => (sum + Number(digit)) * 2, 0);
+	const check = (12 - total % 11) % 11;
+	if (digits.at(-1) === (check === 10 ? "X" : String(check))) return id;
+}
+
+function dateFromParts([year, month, day]: Array<string | number | undefined> = []) {
+	const publicationYear = Number(year);
+	if (!Number.isInteger(publicationYear) || publicationYear < 1000 || publicationYear > 9999) return {};
+	const date = `${publicationYear}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+	return { publication_year: publicationYear, publication_date: parseCalendarDate(date) ? date : undefined };
+}
+
+function landingPage(value: unknown): string | undefined {
+	if (typeof value !== "string") return;
+	try {
+		const url = new URL(value);
+		if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password && !normalizeDoi(url.href)) return url.href;
+	} catch {
+		return;
+	}
+}
+
+interface CrossrefDate {
+	"date-parts"?: number[][];
+}
+
+interface CrossrefWork {
+	DOI?: string;
+	title?: string[];
+	author?: Array<{ given?: string; family?: string; name?: string }>;
+	"container-title"?: string[];
+	published?: CrossrefDate;
+	"published-print"?: CrossrefDate;
+	"published-online"?: CrossrefDate;
+	volume?: string;
+	issue?: string;
+	page?: string;
+	"article-number"?: string;
+	URL?: string;
+	resource?: { primary?: { URL?: string } };
+	ISSN?: string[];
+	abstract?: string;
+}
+
+function fromCrossref(work: CrossrefWork, doi: string): Citation | undefined {
+	const title = plainText(work.title?.[0]);
+	if (!title) return;
+	const dates = [work.published, work["published-print"], work["published-online"]]
+		.map((date) => dateFromParts(date?.["date-parts"]?.[0]));
+	return {
+		title,
+		authors: names(work.author?.map(({ given, family, name }) => [given, family].filter(Boolean).join(" ") || name) ?? []),
+		journal: plainText(work["container-title"]?.[0]),
+		...(dates.find((date) => date.publication_date) ?? dates.find((date) => date.publication_year)),
+		volume: plainText(work.volume),
+		issue: plainText(work.issue),
+		pages: plainText(work.page) ?? plainText(work["article-number"]),
+		doi_url: doiUrl(doi),
+		journal_url: landingPage(work.resource?.primary?.URL) ?? landingPage(work.URL),
+		issn: names([...new Set(work.ISSN ?? [])]),
+		abstract: plainText(work.abstract),
+	};
+}
+
+interface DataciteWork {
+	titles?: Array<{ title?: string }>;
+	creators?: Array<{ givenName?: string; familyName?: string; name?: string }>;
+	dates?: Array<{ dateType?: string; date?: string }>;
+	publicationYear?: number;
+	container?: { title?: string; volume?: string; issue?: string; firstPage?: string; lastPage?: string; identifierType?: string; identifier?: string };
+	url?: string;
+	descriptions?: Array<{ descriptionType?: string; description?: string }>;
+}
+
+function fromDatacite(work: DataciteWork, doi: string): Citation | undefined {
+	const title = plainText(work.titles?.[0]?.title);
+	if (!title) return;
+	const container = work.container;
+	const date = work.dates?.find(({ dateType }) => dateType === "Issued")?.date;
+	return {
+		title,
+		authors: names(work.creators?.map(({ givenName, familyName, name }) => [givenName, familyName].filter(Boolean).join(" ") || name) ?? []),
+		journal: plainText(container?.title),
+		...dateFromParts([work.publicationYear]),
+		...(date && /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(date) ? dateFromParts(date.split("-")) : {}),
+		volume: plainText(container?.volume),
+		issue: plainText(container?.issue),
+		pages: plainText([...new Set([container?.firstPage, container?.lastPage].filter(Boolean))].join("–")),
+		doi_url: doiUrl(doi),
+		journal_url: landingPage(work.url),
+		issn: container?.identifierType === "ISSN" ? plainText(container.identifier) : undefined,
+		abstract: plainText(work.descriptions?.find(({ descriptionType }) => descriptionType === "Abstract")?.description),
+	};
+}
+
+async function providerJson<T>(fetchProvider: ProviderFetch, url: string, provider: string): Promise<T | undefined> {
+	let response: Response;
+	try {
+		response = await fetchProvider(url, {
+			headers: { Accept: "application/json" },
+			signal: AbortSignal.timeout(12_000),
+		});
+		if (response.status === 404) return;
+		if (response.ok) return await response.json() as T;
+	} catch {
+		throw new Error(`${provider} could not be reached. Try again in a moment.`);
+	}
+	throw new Error(`${provider} returned an error (${response.status}). Try again in a moment.`);
+}
+
+async function fetchDatacite(fetchProvider: ProviderFetch, doi: string) {
+	const result = await providerJson<{ data?: { attributes?: DataciteWork } }>(
+		fetchProvider, `https://api.datacite.org/dois/${encodeURIComponent(doi)}`, "DataCite",
+	);
+	if (result?.data?.attributes) return fromDatacite(result.data.attributes, doi);
+}
+
+export async function fetchDoi(fetchProvider: ProviderFetch, doi: string) {
+	const result = await providerJson<{ message?: CrossrefWork }>(
+		fetchProvider, `https://api.crossref.org/works/${encodeURIComponent(doi)}`, "Crossref",
+	);
+	return (result?.message && fromCrossref(result.message, doi)) ?? await fetchDatacite(fetchProvider, doi);
+}
+
+interface OrcidValue { value?: string }
+interface OrcidIds {
+	"external-id"?: Array<{
+		"external-id-type"?: string;
+		"external-id-value"?: string;
+		"external-id-relationship"?: string;
+	}>;
+}
+
+interface OrcidWork {
+	"put-code": number;
+	type: string;
+	title?: { title?: OrcidValue };
+	"external-ids"?: OrcidIds;
+	"journal-title"?: OrcidValue;
+	"publication-date"?: { year?: OrcidValue; month?: OrcidValue; day?: OrcidValue };
+	contributors?: { contributor?: Array<{
+		"credit-name"?: OrcidValue;
+		"contributor-attributes"?: { "contributor-role"?: string | null };
+	}> };
+	url?: OrcidValue;
+}
+
+const publicationTypes = new Set([
+	"journal-article", "conference-paper", "book", "book-chapter", "book-review",
+	"dissertation-thesis", "preprint", "review", "working-paper", "report", "other",
+]);
+
+function orcidDoi(ids?: OrcidIds) {
+	return ids?.["external-id"]?.flatMap((id) => {
+		const doi = id["external-id-type"] === "doi" && id["external-id-relationship"] === "self"
+			? normalizeDoi(id["external-id-value"]) : undefined;
+		return doi ? [doi] : [];
+	})[0];
+}
+
+function fromOrcid(work: OrcidWork, doi?: string): Citation | undefined {
+	const title = plainText(work.title?.title?.value);
+	if (!title) return;
+	const date = work["publication-date"];
+	return {
+		title,
+		journal: plainText(work["journal-title"]?.value),
+		authors: names(work.contributors?.contributor
+			?.filter((person) => [null, undefined, "author", "co-author"].includes(person["contributor-attributes"]?.["contributor-role"]))
+			.map((person) => person["credit-name"]?.value) ?? []),
+		...dateFromParts([date?.year?.value, date?.month?.value, date?.day?.value]),
+		doi_url: doi ? doiUrl(doi) : undefined,
+		journal_url: landingPage(work.url?.value),
+	};
+}
+
+function mergeCitation(orcid: Citation, registered?: Citation): Citation {
+	if (!registered) return orcid;
+	return {
+		...orcid,
+		...Object.fromEntries(Object.entries(registered).filter(([, value]) => value !== undefined)),
+		...(registered.publication_year !== undefined && registered.publication_year !== orcid.publication_year
+			? { publication_date: registered.publication_date } : {}),
+	};
+}
+
+export async function fetchOrcid(fetchProvider: ProviderFetch, id: string) {
+	const base = `https://pub.orcid.org/v3.0/${id}/works`;
+	const result = await providerJson<{ group: Array<{ "work-summary": OrcidWork[]; "external-ids"?: OrcidIds }> }>(
+		fetchProvider, base, "ORCID",
+	);
+	if (!result) throw new Error("No public ORCID record was found for that iD.");
+	if (!Array.isArray(result.group)) throw new Error("ORCID returned an unexpected response. Try again in a moment.");
+
+	const works = result.group.flatMap((group) => {
+		const work = group["work-summary"]?.find((entry) => publicationTypes.has(entry.type) && Number.isSafeInteger(entry["put-code"]));
+		if (!work) return [];
+		const doi = orcidDoi(work["external-ids"]) ?? normalizeDoi(work.url?.value) ?? orcidDoi(group["external-ids"]);
+		return [{ work, doi }];
+	});
+	const citations: Citation[] = [];
+	let sourceWarnings = 0;
+	let untitled = 0;
+
+	// ORCID returns full work details in bulk. Crossref accepts repeated DOI filters in one query.
+	for (let start = 0; start < works.length; start += 40) {
+		const batch = works.slice(start, start + 40);
+		const dois = [...new Set(batch.flatMap(({ doi }) => doi ? [doi] : []))];
+		const crossrefDois = dois.filter((doi) => !doi.includes(","));
+		const search = new URLSearchParams({ filter: crossrefDois.map((doi) => `doi:${doi}`).join(","), rows: String(crossrefDois.length) });
+		const [orcidResult, crossrefResult] = await Promise.allSettled([
+			providerJson<{ bulk: Array<{ work?: OrcidWork }> }>(
+				fetchProvider, `${base}/${batch.map(({ work }) => work["put-code"]).join(",")}`, "ORCID",
+			),
+			crossrefDois.length ? providerJson<{ message?: { items?: CrossrefWork[] } }>(
+				fetchProvider, `https://api.crossref.org/works?${search}`, "Crossref",
+			) : undefined,
+		]);
+		const details = new Map<number, OrcidWork>();
+		if (orcidResult.status === "fulfilled") {
+			for (const { work } of orcidResult.value?.bulk ?? []) if (work) details.set(work["put-code"], work);
+		}
+		const registered = new Map<string, Citation>();
+		if (crossrefResult.status === "fulfilled") {
+			for (const work of crossrefResult.value?.message?.items ?? []) {
+				const doi = normalizeDoi(work.DOI);
+				const citation = doi && fromCrossref(work, doi);
+				if (doi && citation) registered.set(doi, citation);
+			}
+			const missing = dois.filter((doi) => !registered.has(doi));
+			for (let offset = 0; offset < missing.length; offset += 6) {
+				await Promise.all(missing.slice(offset, offset + 6).map(async (doi) => {
+					try {
+						const citation = await (doi.includes(",") ? fetchDoi : fetchDatacite)(fetchProvider, doi);
+						if (citation) registered.set(doi, citation);
+					} catch {
+						// A registry outage cannot erase a work already listed on ORCID.
+					}
+				}));
+			}
+		}
+		for (const { work, doi } of batch) {
+			const richer = doi ? registered.get(doi) : undefined;
+			const detail = details.get(work["put-code"]);
+			const citation = fromOrcid(detail ?? work, doi) ?? fromOrcid(work, doi);
+			if (richer || citation) citations.push(citation ? mergeCitation(citation, richer) : richer!);
+			else untitled++;
+			if ((doi && !richer) || (!doi && !detail)) sourceWarnings++;
+		}
+	}
+	return { citations, skipped: result.group.length - works.length + untitled, sourceWarnings };
+}

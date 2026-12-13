@@ -206,7 +206,12 @@
         },
         {
           "slug": "journal",
-          "label": "Journal",
+          "label": "Journal name",
+          "type": "string"
+        },
+        {
+          "slug": "publication_date",
+          "label": "Published date (YYYY-MM-DD)",
           "type": "string"
         },
         {
@@ -215,9 +220,39 @@
           "type": "integer"
         },
         {
+          "slug": "volume",
+          "label": "Volume",
+          "type": "string"
+        },
+        {
+          "slug": "issue",
+          "label": "Issue",
+          "type": "string"
+        },
+        {
+          "slug": "pages",
+          "label": "Pages or article number",
+          "type": "string"
+        },
+        {
           "slug": "doi_url",
           "label": "DOI link",
           "type": "url"
+        },
+        {
+          "slug": "journal_url",
+          "label": "Journal landing page URL",
+          "type": "url"
+        },
+        {
+          "slug": "serial_number",
+          "label": "Serial number",
+          "type": "integer"
+        },
+        {
+          "slug": "issn",
+          "label": "Journal ISSN",
+          "type": "string"
         },
         {
           "slug": "scholar_url",

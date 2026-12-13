@@ -24,25 +24,33 @@ export function projectMetadata(project: {
 	return [project_status, years].filter(Boolean).join(" · ");
 }
 
-const newsDateFormatter = new Intl.DateTimeFormat("en-GB", {
+const calendarDateFormatter = new Intl.DateTimeFormat("en-GB", {
 	day: "numeric",
 	month: "long",
 	year: "numeric",
 	timeZone: "UTC",
 });
 
+export function parseCalendarDate(value: unknown) {
+	if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return;
+	const date = new Date(`${value}T00:00:00Z`);
+	if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value) return date;
+}
+
+export function formatCalendarDate(value: unknown) {
+	const date = parseCalendarDate(value);
+	return date && calendarDateFormatter.format(date);
+}
+
 export function newsDate(data: { published_on?: string; publishedAt: Date | null; createdAt: Date }) {
 	const reported = data.published_on?.trim();
-	const parsed = reported && /^\d{4}-\d{2}-\d{2}$/.test(reported)
-		? new Date(`${reported}T00:00:00Z`)
-		: undefined;
-	const matches = parsed && !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === reported;
-	const date = matches ? parsed : new Date(data.publishedAt ?? data.createdAt);
-	const useFormattedDate = matches || !reported;
+	const parsed = parseCalendarDate(reported);
+	const date = parsed ?? new Date(data.publishedAt ?? data.createdAt);
+	const useFormattedDate = parsed || !reported;
 
 	return {
 		timestamp: date.getTime(),
 		dateTime: useFormattedDate ? date.toISOString().slice(0, 10) : undefined,
-		dateLabel: useFormattedDate ? newsDateFormatter.format(date) : reported,
+		dateLabel: useFormattedDate ? calendarDateFormatter.format(date) : reported,
 	};
 }

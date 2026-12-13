@@ -2,6 +2,7 @@
 import Icon from "../components/Icon.astro";
 import { getEmDashCollection } from "emdash";
 import LabLayout from "../layouts/LabLayout.astro";
+import { formatCalendarDate } from "../utils/lab-content";
 
 const [publications, profiles] = await Promise.all([
   getEmDashCollection("publications", {
@@ -17,8 +18,13 @@ if (Astro.cache?.enabled) {
 
 const scholarUrl = profiles.entries[0]?.data.scholar_url;
 const byYear = new Map<string, typeof publications.entries>();
-for (const entry of publications.entries) {
-  const year = entry.data.publication_year ? String(entry.data.publication_year) : "undated";
+const publicationYear = (data: { publication_year?: number; publication_date?: string }) =>
+  Number(data.publication_date?.slice(0, 4)) || data.publication_year || 0;
+const sorted = publications.entries.toSorted(({ data: a }, { data: b }) =>
+  publicationYear(b) - publicationYear(a) || (b.publication_date ?? "").localeCompare(a.publication_date ?? "")
+);
+for (const entry of sorted) {
+  const year = String(publicationYear(entry.data) || "undated");
   const group = byYear.get(year);
   if (group) group.push(entry);
   else byYear.set(year, [entry]);
@@ -46,13 +52,31 @@ for (const entry of publications.entries) {
           <h2 id={`year-${year}`}>{year === "undated" ? "Undated" : year}</h2>
           <ul class="citation-list">
             {entries.map(({ data }) => {
-              const href = data.doi_url || data.scholar_url;
+              const href = data.doi_url || data.journal_url || data.scholar_url;
+              const date = formatCalendarDate(data.publication_date);
+              const citation = [
+                data.volume && `Vol. ${data.volume}`,
+                data.issue && `Issue ${data.issue}`,
+                data.pages,
+                data.issn && `ISSN ${data.issn}`,
+              ].filter(Boolean).join(" · ");
               return (
                 <li>
                   <article>
-                    {data.journal && <p class="record-meta">{data.journal}</p>}
-                    <h3>{href ? <a href={href}>{data.title} <Icon name={data.doi_url ? "external" : "scholar"} /></a> : data.title}</h3>
+                    {(data.serial_number || data.journal) && (
+                      <p class="record-meta">{[data.serial_number && `No. ${data.serial_number}`, data.journal].filter(Boolean).join(" · ")}</p>
+                    )}
+                    <h3>{href ? <a href={href}>{data.title} <Icon name={data.doi_url || data.journal_url ? "external" : "scholar"} /></a> : data.title}</h3>
                     {data.authors && <p class="entry-description">{data.authors}</p>}
+                    {(date || citation) && (
+                      <p class="entry-description">
+                        {date && <time datetime={data.publication_date}>{date}</time>}
+                        {date && citation && " · "}{citation}
+                      </p>
+                    )}
+                    {data.doi_url && data.journal_url && (
+                      <a class="line-link" href={data.journal_url} aria-label={`Publisher page for ${data.title}`}>Publisher page <Icon name="external" /></a>
+                    )}
                     {data.abstract && <details class="publication-abstract"><summary class="disclosure-summary"><Icon name="disclosure" /> Abstract</summary><p class="entry-description">{data.abstract}</p></details>}
                   </article>
                 </li>

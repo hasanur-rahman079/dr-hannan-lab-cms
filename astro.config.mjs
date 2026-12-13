@@ -3,6 +3,7 @@ import react from "@astrojs/react";
 import { defineConfig } from "astro/config";
 import emdash, { local } from "emdash/astro";
 import { sqlite } from "emdash/db";
+import { fileURLToPath } from "node:url";
 
 export default defineConfig({
 	output: "server",
@@ -16,6 +17,11 @@ export default defineConfig({
 	integrations: [
 		react(),
 		emdash({
+			plugins: [{
+				id: "publication-import",
+				version: "1.0.0",
+				entrypoint: fileURLToPath(new URL("./src/plugins/publication-import.ts", import.meta.url)),
+			}],
 			database: sqlite({ url: "file:./data.db" }),
 			storage: local({
 				directory: "./uploads",
