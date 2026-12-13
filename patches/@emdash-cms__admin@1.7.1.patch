@@ -1,5 +1,5 @@
 diff --git a/dist/App-CpdiRFzC.js b/dist/App-CpdiRFzC.js
-index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491eddebad43589 100644
+index 38cab1af729f7c43e538b8e6c38d5de6ba434922..33d6e601d075029ad6f120679a97ae4efbcd0106 100644
 --- a/dist/App-CpdiRFzC.js
 +++ b/dist/App-CpdiRFzC.js
 @@ -1,3 +1,4 @@
@@ -17,7 +17,15 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
  	const trashColSpan = i18n$11 ? 4 : 3;
  	const titleSortField = titleField ?? "title";
  	const dateSortField = dateField ?? "updatedAt";
-@@ -56321,15 +56323,23 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
+@@ -56304,6 +56306,7 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
+ 		}
+ 	];
+ 	const tabPagination = activeTab === "all" ? pagination : trashPagination;
++	const importAction = COLLECTION_IMPORT_ACTIONS[collection];
+ 	return /* @__PURE__ */ jsxs("div", {
+ 		className: !!tabPagination && tabPagination.totalCount > 0 ? "flex min-h-full flex-col gap-4 [&_tbody_*]:scroll-mb-48" : "space-y-4",
+ 		children: [
+@@ -56321,15 +56324,23 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
  						onChange: onLocaleChange,
  						size: "sm"
  					})]
@@ -33,9 +41,9 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
 +				}), /* @__PURE__ */ jsxs("div", {
 +					className: "flex flex-wrap items-center gap-2",
 +					children: [
-+						collection === "publications" && pluginStates?.["publication-import"]?.enabled &&
++						importAction && pluginStates?.[importAction.pluginId]?.enabled &&
 +							hasContentPermission({ role: userRole }, "content:edit_any") &&
-+							/* @__PURE__ */ jsx(PublicationImportDialog, {}),
++							/* @__PURE__ */ jsx(CollectionImportDialog, { config: importAction }),
 +						/* @__PURE__ */ jsx(RouterLinkButton, {
 +							to: "/content/$collection/new",
 +							params: { collection },
@@ -50,7 +58,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
  				})]
  			}),
  			/* @__PURE__ */ jsx(Tabs, {
-@@ -56569,6 +56579,7 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
+@@ -56569,6 +56580,7 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
  					onClose: () => setBulkTagOpen(false),
  					onClosed: () => setBulkTagSelection(null),
  					onApplied: (results) => {
@@ -58,7 +66,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
  						setSelectedIds(new Set(results.flatMap((result) => (result.status === "failed" || result.status === "unmatched") && "id" in result.input ? [result.input.id] : [])));
  					}
  				}),
-@@ -56602,6 +56613,11 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
+@@ -56602,6 +56614,11 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
  							...tertiaryColumn,
  							children: column.label
  						}, column.slug)),
@@ -70,7 +78,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
  						/* @__PURE__ */ jsx(SortableTh, {
  							field: "status",
  							sort,
-@@ -56710,6 +56726,7 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
+@@ -56710,6 +56727,7 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
  							titleField,
  							dateField,
  							listColumns,
@@ -78,7 +86,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
  							selectable: bulkEnabled,
  							selected: selectedIds.has(item.id),
  							onToggleSelect: toggleOne,
-@@ -57357,7 +57374,7 @@ function renderItemCount({ searchQuery, filteredCount, total, hasMore, serverSea
+@@ -57357,7 +57375,7 @@ function renderItemCount({ searchQuery, filteredCount, total, hasMore, serverSea
  		}
  	});
  }
@@ -87,7 +95,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
  	const { _: _t5, i18n: lingui } = useLingui();
  	const title = getEntryTitle(item, titleField);
  	let configuredDate = null;
-@@ -57409,6 +57426,11 @@ function ContentListItem({ item, visibleItems, collection, onDelete, onDuplicate
+@@ -57409,6 +57427,11 @@ function ContentListItem({ item, visibleItems, collection, onDelete, onDuplicate
  				column,
  				value: item.data[column.slug]
  			}, column.slug)),
@@ -99,7 +107,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
  			/* @__PURE__ */ jsx("td", {
  				...tertiaryColumn,
  				children: statusBadge
-@@ -57556,6 +57578,17 @@ function ContentListCustomCell({ column, value }) {
+@@ -57556,6 +57579,17 @@ function ContentListCustomCell({ column, value }) {
  			message: "Yes"
  		})
  	});
@@ -117,7 +125,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
  	return /* @__PURE__ */ jsx("td", {
  		className: "max-w-48",
  		...tertiaryColumn,
-@@ -57566,6 +57599,37 @@ function ContentListCustomCell({ column, value }) {
+@@ -57566,6 +57600,37 @@ function ContentListCustomCell({ column, value }) {
  		})
  	});
  }
@@ -155,15 +163,31 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
  function formatListColumnValue(column, value, { emptyLabel, falseLabel, locale, trueLabel }) {
  	if (value === null || value === void 0 || value === "") return emptyLabel;
  	const optionLabel = (optionValue) => {
-@@ -75549,6 +75613,56 @@ function RequireAdmin({ children }) {
+@@ -75549,6 +75614,75 @@ function RequireAdmin({ children }) {
  }
  
  //#endregion
-+function PublicationImportDialog() {
++const COLLECTION_IMPORT_ACTIONS = {
++	publications: {
++		pluginId: "publication-import",
++		page: "/import",
++		buttonLabel: "Import publications",
++		dialogTitle: "Import publications",
++		titleId: "publication-import-title",
++	},
++	lab_collaborators: {
++		pluginId: "collaborator-import",
++		page: "/import",
++		buttonLabel: "Import by ORCID",
++		dialogTitle: "Import collaborator by ORCID",
++		titleId: "collaborator-import-title",
++	},
++};
++function CollectionImportDialog({ config }) {
 +	const dialog = useRef(null);
 +	const [started, setStarted] = useState(false);
 +	const queryClient = useQueryClient();
-+	const refreshPublications = useCallback(() => {
++	const refreshCollection = useCallback(() => {
 +		void invalidateContentViews(queryClient);
 +	}, [queryClient]);
 +	return jsxs(Fragment, {
@@ -177,20 +201,23 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
 +					dialog.current.showModal();
 +					setStarted(true);
 +				},
-+				children: "Import publications"
++				children: config.buttonLabel
 +			}),
 +			jsxs("dialog", {
 +				ref: dialog,
-+				"aria-labelledby": "publication-import-title",
++				"aria-labelledby": config.titleId,
++				onClick: (event) => {
++					if (event.target instanceof Element && event.target.closest("a[href]")) dialog.current?.close();
++				},
 +				className: "publication-import-dialog rounded-xl border border-kumo-line bg-kumo-base p-6 text-kumo-default shadow-lg",
 +				children: [
 +					jsxs("div", {
 +						className: "mb-4 flex items-center justify-between gap-4",
 +						children: [
 +							jsx("h1", {
-+								id: "publication-import-title",
++								id: config.titleId,
 +								className: "text-lg font-semibold",
-+								children: "Import publications"
++								children: config.dialogTitle
 +							}),
 +							jsx("form", {
 +								method: "dialog",
@@ -199,9 +226,9 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
 +						]
 +					}),
 +					started && jsx(SandboxedPluginPage, {
-+						pluginId: "publication-import",
-+						page: "/import",
-+						onSubmitSettled: refreshPublications
++						pluginId: config.pluginId,
++						page: config.page,
++						onSubmitSettled: refreshCollection
 +					})
 +				]
 +			})
@@ -212,18 +239,18 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
  //#region src/components/SandboxedPluginPage.tsx
  /**
  * SandboxedPluginPage
-@@ -75556,8 +75670,9 @@ function RequireAdmin({ children }) {
+@@ -75556,8 +75690,9 @@ function RequireAdmin({ children }) {
  * Renders a plugin's admin page using Block Kit. Sends page_load/block_action/form_submit
  * interactions to the plugin's admin route and renders the returned blocks.
  */
 -function SandboxedPluginPage({ pluginId, page }) {
 +function SandboxedPluginPage({ pluginId, page, onSubmitSettled }) {
  	const { _: _t } = useLingui();
-+	const isPublicationImport = pluginId === "publication-import" && page === "/import";
++	const isPublicationImport = (pluginId === "publication-import" || pluginId === "collaborator-import") && page === "/import";
  	const [blocks, setBlocks] = useState([]);
  	const [loading, setLoading] = useState(true);
  	const [pending, setPending] = useState(false);
-@@ -75616,6 +75731,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75616,6 +75751,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  				message: "Failed to communicate with plugin"
  			}));
  		} finally {
@@ -231,7 +258,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
  			if (generation === requestGeneration.current) {
  				if (showLoading) setLoading(false);
  				setPending(false);
-@@ -75624,6 +75740,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75624,6 +75760,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  	}, [
  		page,
  		pluginId,
@@ -239,7 +266,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
  		_t
  	]);
  	useEffect(() => {
-@@ -75637,8 +75754,8 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75637,8 +75774,8 @@ function SandboxedPluginPage({ pluginId, page }) {
  		};
  	}, [sendInteraction, page]);
  	const handleAction = useCallback((interaction) => {
@@ -250,7 +277,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
  	if (loading) return /* @__PURE__ */ jsx("div", {
  		className: "flex items-center justify-center py-16",
  		children: /* @__PURE__ */ jsx(Loader, {
-@@ -75666,7 +75783,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75666,7 +75803,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  		})
  	});
  	return /* @__PURE__ */ jsxs("div", {
@@ -259,7 +286,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
  		children: [
  			toast && /* @__PURE__ */ jsx("div", {
  				className: `fixed end-4 top-4 z-50 rounded-lg border px-4 py-3 text-sm shadow-lg ${toast.type === "success" ? "border-kumo-success/50 bg-kumo-success-tint text-kumo-success" : toast.type === "error" ? "border-kumo-danger/50 bg-kumo-danger/10 text-kumo-danger" : "border-kumo-info/50 bg-kumo-info-tint text-kumo-info"}`,
-@@ -75674,6 +75791,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75674,6 +75811,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  			}),
  			/* @__PURE__ */ jsx("div", {
  				"aria-busy": pending || void 0,
@@ -267,7 +294,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
  				className: pending ? "opacity-60 transition-opacity" : "transition-opacity",
  				children: /* @__PURE__ */ jsx(BlockRenderer, {
  					blocks,
-@@ -102743,9 +102861,19 @@ function PluginPage() {
+@@ -102743,9 +102881,20 @@ function PluginPage() {
  	const pagePath = "/" + (_splat || "");
  	const PluginComponent = usePluginPage(pluginId, pagePath);
  	if (PluginComponent) return /* @__PURE__ */ jsx(PluginComponent, {});
@@ -275,15 +302,16 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..64c18f7e8eb2269cce01975d3491edde
 -		pluginId,
 -		page: pagePath
 +	const content = /* @__PURE__ */ jsx(SandboxedPluginPage, { pluginId, page: pagePath });
-+	if (pluginId !== "publication-import" || pagePath !== "/import") return content;
++	const importPage = Object.values(COLLECTION_IMPORT_ACTIONS).find((entry) => entry.pluginId === pluginId && entry.page === pagePath);
++	if (!importPage) return content;
 +	return /* @__PURE__ */ jsxs("section", {
 +		className: "publication-import-page",
-+		"aria-labelledby": "publication-import-page-title",
++		"aria-labelledby": importPage.titleId,
 +		children: [
 +			/* @__PURE__ */ jsx("h1", {
-+				id: "publication-import-page-title",
++				id: importPage.titleId,
 +				className: "text-2xl font-semibold leading-tight",
-+				children: "Import publications"
++				children: importPage.dialogTitle
 +			}),
 +			content
 +		]

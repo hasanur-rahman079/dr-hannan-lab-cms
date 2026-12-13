@@ -311,3 +311,138 @@ export async function fetchOrcid(fetchProvider: ProviderFetch, id: string, creat
 	}
 	return { citations, skipped: groups.length - works.length + untitled, sourceWarnings };
 }
+
+export interface OrcidCollaborator {
+	orcid: string;
+	name: string;
+	affiliation?: string;
+	summary?: string;
+	website_url: string;
+	researcher_urls: string[];
+	keywords: string[];
+	role?: string;
+}
+
+interface OrcidDateValue {
+	year?: OrcidValue;
+	month?: OrcidValue;
+	day?: OrcidValue;
+}
+
+interface OrcidEmployment {
+	"department-name"?: string;
+	"role-title"?: string;
+	"start-date"?: OrcidDateValue | null;
+	"end-date"?: OrcidDateValue | null;
+	organization?: { name?: string };
+}
+
+interface OrcidRecord {
+	person?: {
+		name?: {
+			"given-names"?: OrcidValue;
+			"family-name"?: OrcidValue;
+			"credit-name"?: OrcidValue;
+		};
+		biography?: { content?: string };
+		keywords?: { keyword?: Array<{ content?: string }> };
+		"researcher-urls"?: { "researcher-url"?: Array<{ url?: OrcidValue }> };
+	};
+	"activities-summary"?: {
+		employments?: {
+			"affiliation-group"?: Array<{
+				summaries?: Array<{ "employment-summary"?: OrcidEmployment }>;
+			}>;
+		};
+	};
+}
+
+function dateSortKey(date?: OrcidDateValue | null): number {
+	if (!date?.year?.value) return 0;
+	const year = Number(date.year.value) || 0;
+	const month = Number(date.month?.value) || 0;
+	const day = Number(date.day?.value) || 0;
+	return year * 10_000 + month * 100 + day;
+}
+
+function pickCurrentEmployment(employments: OrcidEmployment[]): OrcidEmployment | undefined {
+	return [...employments].sort((a, b) => {
+		const aCurrent = a["end-date"]?.year?.value ? 0 : 1;
+		const bCurrent = b["end-date"]?.year?.value ? 0 : 1;
+		if (aCurrent !== bCurrent) return bCurrent - aCurrent;
+		const endDiff = dateSortKey(b["end-date"]) - dateSortKey(a["end-date"]);
+		if (endDiff !== 0) return endDiff;
+		return dateSortKey(b["start-date"]) - dateSortKey(a["start-date"]);
+	})[0];
+}
+
+function summarizeBio(text: string, maxLength = 320): string {
+	if (text.length <= maxLength) return text;
+	const sentences = text.split(/(?<=[.!?])\s+/).filter(Boolean);
+	let combined = "";
+	for (const sentence of sentences) {
+		const candidate = combined ? `${combined} ${sentence}` : sentence;
+		if (candidate.length > maxLength) break;
+		combined = candidate;
+	}
+	if (combined) return combined;
+	const clipped = text.slice(0, maxLength - 1);
+	const boundary = clipped.lastIndexOf(" ");
+	return `${(boundary > 40 ? clipped.slice(0, boundary) : clipped).trimEnd()}…`;
+}
+
+export async function fetchOrcidCollaborator(fetchProvider: ProviderFetch, id: string): Promise<OrcidCollaborator> {
+	const record = await providerJson<OrcidRecord>(
+		fetchProvider, `https://pub.orcid.org/v3.0/${id}/record`, "ORCID",
+	);
+	if (!record) throw new Error("No public ORCID record was found for that iD.");
+
+	const person = record.person;
+	const fullName = [
+		plainText(person?.name?.["given-names"]?.value),
+		plainText(person?.name?.["family-name"]?.value),
+	].filter(Boolean).join(" ");
+	const name = plainText(person?.name?.["credit-name"]?.value) ?? (fullName || undefined);
+	if (!name) throw new Error("This ORCID record has no public name visible.");
+
+	const employments = (record["activities-summary"]?.employments?.["affiliation-group"] ?? [])
+		.flatMap((group) => (group.summaries ?? []).flatMap((item) => item["employment-summary"] ? [item["employment-summary"]] : []));
+	const best = pickCurrentEmployment(employments);
+	const org = plainText(best?.organization?.name);
+	const dept = plainText(best?.["department-name"]);
+	const affiliation = dept && org && !org.toLowerCase().includes(dept.toLowerCase())
+		? `${dept}, ${org}` : org ?? dept;
+	const role = plainText(best?.["role-title"]);
+
+	const keywords = [...new Set(
+		(person?.keywords?.keyword ?? []).map((item) => plainText(item.content)).filter((value): value is string => Boolean(value)),
+	)].slice(0, 6);
+	const bio = plainText(person?.biography?.content);
+	const summary = bio
+		? summarizeBio(bio)
+		: role && keywords.length
+			? `${role}. Research focus: ${keywords.join(", ")}.`
+			: keywords.length
+				? `Research focus: ${keywords.join(", ")}.`
+				: role
+					? affiliation ? `${role} at ${affiliation}.` : `${role}.`
+					: undefined;
+
+	const website_url = `https://orcid.org/${id}`;
+	const researcher_urls = [...new Set(
+		(person?.["researcher-urls"]?.["researcher-url"] ?? [])
+			.map((entry) => landingPage(entry.url?.value))
+			.filter((value): value is string => Boolean(value) && value !== website_url),
+	)].slice(0, 4);
+
+	return {
+		orcid: id,
+		name,
+		affiliation,
+		summary,
+		website_url,
+		researcher_urls,
+		keywords,
+		role,
+	};
+}
