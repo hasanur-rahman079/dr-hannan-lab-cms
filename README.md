@@ -61,7 +61,9 @@ Write the preview in Short description for a research area or Summary for a proj
 
 In Lab News, use Summary for the listing and Article body for the full story. Each published item has its own page. Add a Featured image or Related link when needed.
 
-In EmDash, open **Import publications** from the sidebar. Enter a DOI to create one draft, or use the ORCID iD from the published professor profile to import a bibliography. Run the ORCID import again to find new works. Imported records are drafts until an editor publishes them. Existing citations are skipped, and the editor checks for an existing DOI or serial number when saving. The importer assigns the next available serial number, which you can edit. ISSN identifies the journal and can repeat across publications.
+In EmDash, open **Publications** and select **Import publications** beside **Add New**. Enter a DOI to create one draft, or use the ORCID iD from the published professor profile to import a bibliography. Run the ORCID import again to find new works. Imported records are drafts until an editor publishes them. Existing citations are skipped, and the editor checks for an existing DOI or serial number when saving. The importer assigns the next available serial number, which you can edit. ISSN identifies the journal and can repeat across publications. You can also open the importer from the sidebar.
+
+The toolbar button is added through a pnpm patch for `@emdash-cms/admin` 1.7.1. Recheck the Publications toolbar and import dialog when upgrading EmDash.
 
 Crossref and DataCite supply citation details for DOI records when available. ORCID supplies public works and can include citations without a DOI. If a source supplies only the year, the full date stays blank. The DOI link and journal landing page URL are stored independently.
 

@@ -1,0 +1,154 @@
+diff --git a/dist/App-CpdiRFzC.js b/dist/App-CpdiRFzC.js
+index 38cab1af729f7c43e538b8e6c38d5de6ba434922..a29e01407f4214601a3033868497610524c50b4d 100644
+--- a/dist/App-CpdiRFzC.js
++++ b/dist/App-CpdiRFzC.js
+@@ -1,3 +1,4 @@
++import "./publication-import-dialog.css";
+ import { _ as parseApiResponse, a as fetchPlugins, c as updatePluginSettings, d as apiFetch, f as fetchAuthMode, g as onForbiddenResponse, h as isTerminalRequestError, i as fetchPluginSettings, l as API_BASE, m as isListConflict, n as enablePlugin, p as fetchManifest, r as fetchPlugin, s as setPluginMcpEnabled, t as disablePlugin, u as ApiResponseError, v as throwResponseError } from "./plugins-DsI3SkAG.js";
+ import { a as waitForDateLocale, i as useDateLocale, n as useLocale, r as getLoadedDateLocale, t as LocaleDirectionProvider } from "./LocaleDirectionProvider-CLmbmKde.js";
+ import { SUPPORTED_LOCALES, getLocaleDir, getLocaleLabel } from "./locales/config.js";
+@@ -56321,15 +56322,23 @@ function ContentList({ collection, collectionLabel, items, listColumns = [], tra
+ 						onChange: onLocaleChange,
+ 						size: "sm"
+ 					})]
+-				}), /* @__PURE__ */ jsx(RouterLinkButton, {
+-					to: "/content/$collection/new",
+-					params: { collection },
+-					search: { locale: activeLocale },
+-					icon: /* @__PURE__ */ jsx(Plus, {}),
+-					children: _t({
+-						id: "ApsD9J",
+-						message: "Add New"
+-					})
++				}), /* @__PURE__ */ jsxs("div", {
++					className: "flex flex-wrap items-center gap-2",
++					children: [
++						collection === "publications" && pluginStates?.["publication-import"]?.enabled &&
++							hasContentPermission({ role: userRole }, "content:edit_any") &&
++							/* @__PURE__ */ jsx(PublicationImportDialog, {}),
++						/* @__PURE__ */ jsx(RouterLinkButton, {
++							to: "/content/$collection/new",
++							params: { collection },
++							search: { locale: activeLocale },
++							icon: /* @__PURE__ */ jsx(Plus, {}),
++							children: _t({
++								id: "ApsD9J",
++								message: "Add New"
++							})
++						})
++					]
+ 				})]
+ 			}),
+ 			/* @__PURE__ */ jsx(Tabs, {
+@@ -75549,6 +75558,56 @@ function RequireAdmin({ children }) {
+ }
+ 
+ //#endregion
++function PublicationImportDialog() {
++	const dialog = useRef(null);
++	const [started, setStarted] = useState(false);
++	const queryClient = useQueryClient();
++	const refreshPublications = useCallback(() => {
++		void invalidateContentViews(queryClient);
++	}, [queryClient]);
++	return jsxs(Fragment, {
++		children: [
++			jsx(Button, {
++				type: "button",
++				variant: "secondary",
++				icon: jsx(DownloadSimple, {}),
++				"aria-haspopup": "dialog",
++				onClick: () => {
++					dialog.current.showModal();
++					setStarted(true);
++				},
++				children: "Import publications"
++			}),
++			jsxs("dialog", {
++				ref: dialog,
++				"aria-labelledby": "publication-import-title",
++				className: "publication-import-dialog rounded-xl border border-kumo-line bg-kumo-base p-6 text-kumo-default shadow-lg",
++				children: [
++					jsxs("div", {
++						className: "mb-4 flex items-center justify-between gap-4",
++						children: [
++							jsx("h1", {
++								id: "publication-import-title",
++								className: "text-lg font-semibold",
++								children: "Import publications"
++							}),
++							jsx("form", {
++								method: "dialog",
++								children: jsx(Button, { type: "submit", variant: "secondary", children: "Close" })
++							})
++						]
++					}),
++					started && jsx(SandboxedPluginPage, {
++						pluginId: "publication-import",
++						page: "/import",
++						onSubmitSettled: refreshPublications
++					})
++				]
++			})
++		]
++	});
++}
++
+ //#region src/components/SandboxedPluginPage.tsx
+ /**
+ * SandboxedPluginPage
+@@ -75556,7 +75615,7 @@ function RequireAdmin({ children }) {
+ * Renders a plugin's admin page using Block Kit. Sends page_load/block_action/form_submit
+ * interactions to the plugin's admin route and renders the returned blocks.
+ */
+-function SandboxedPluginPage({ pluginId, page }) {
++function SandboxedPluginPage({ pluginId, page, onSubmitSettled }) {
+ 	const { _: _t } = useLingui();
+ 	const [blocks, setBlocks] = useState([]);
+ 	const [loading, setLoading] = useState(true);
+@@ -75616,6 +75675,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+ 				message: "Failed to communicate with plugin"
+ 			}));
+ 		} finally {
++			if (interaction.type === "form_submit") onSubmitSettled?.();
+ 			if (generation === requestGeneration.current) {
+ 				if (showLoading) setLoading(false);
+ 				setPending(false);
+@@ -75624,6 +75684,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+ 	}, [
+ 		page,
+ 		pluginId,
++		onSubmitSettled,
+ 		_t
+ 	]);
+ 	useEffect(() => {
+@@ -75637,8 +75698,8 @@ function SandboxedPluginPage({ pluginId, page }) {
+ 		};
+ 	}, [sendInteraction, page]);
+ 	const handleAction = useCallback((interaction) => {
+-		sendInteraction(interaction);
+-	}, [sendInteraction]);
++		if (!pending) sendInteraction(interaction);
++	}, [pending, sendInteraction]);
+ 	if (loading) return /* @__PURE__ */ jsx("div", {
+ 		className: "flex items-center justify-center py-16",
+ 		children: /* @__PURE__ */ jsx(Loader, {
+diff --git a/dist/publication-import-dialog.css b/dist/publication-import-dialog.css
+new file mode 100644
+index 0000000000000000000000000000000000000000..6350c1ebb5789d303c4a0e3c17e31694b70feab2
+--- /dev/null
++++ b/dist/publication-import-dialog.css
+@@ -0,0 +1,13 @@
++.publication-import-dialog {
++	margin: auto;
++	width: min(38rem, calc(100% - 2rem));
++	max-height: calc(100dvh - 2rem);
++	overflow: auto;
++	overscroll-behavior: contain;
++}
++
++.publication-import-dialog::backdrop {
++	background: rgb(0 0 0 / 50%);
++	overflow: hidden;
++	overscroll-behavior: contain;
++}

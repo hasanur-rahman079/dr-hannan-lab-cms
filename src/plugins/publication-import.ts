@@ -94,7 +94,7 @@ function importScreen(defaultOrcid: string, result: Block[] = []): BlockResponse
 			type: feedback.variant === "error" ? "error" : feedback.variant === "alert" ? "info" : "success",
 		} : undefined,
 		blocks: [
-			{ type: "section", text: "Import citations as drafts, then open Publications to review and publish them." },
+			{ type: "section", text: "Import citations as drafts. Review them in Publications before publishing." },
 			...result,
 			{ type: "header", text: "Add one publication" },
 			{
