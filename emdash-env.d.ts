@@ -52,6 +52,7 @@ export interface LabMember {
   portrait?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
   role?: string;
   principal_investigator?: boolean;
+  member_status?: "active" | "alumni";
   department?: string;
   institution?: string;
   institution_url?: string;
@@ -63,6 +64,8 @@ export interface LabMember {
   biography?: PortableTextBlock[];
   research_interests?: string;
   education?: { "qualification": string; "institution"?: string | null; "year"?: number | null }[];
+  completion_year?: number;
+  current_position?: string;
   display_order?: number;
   createdAt: Date;
   updatedAt: Date;

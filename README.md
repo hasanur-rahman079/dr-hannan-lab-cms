@@ -51,14 +51,15 @@ The EmDash seed file defines these collections:
 - Research Projects
 - Lab Members
 - Lab News
-- Lab Alumni
 - Lab Collaborators
 
-The FBBL seed includes branding, Professor Hannan’s profile, research areas, projects, selected publications, news, and collaborators. Edit the lab name and introduction in EmDash Site Settings using the title and tagline fields. The public directory pages display published entries from their corresponding collections. Use Lab Members for current members and Lab Alumni for former members.
+The FBBL seed includes branding, Professor Hannan’s profile, research areas, projects, selected publications, news, and collaborators. Edit the lab name and introduction in EmDash Site Settings using the title and tagline fields. The public directory pages display published entries from their corresponding collections. Manage both current members and alumni in **Lab Members** using the **Lab status** field (`Active` or `Alumni`), which also appears as a column in the Lab Members list.
 
 Edit the professor's profile under **Lab Members**. Mark one published member as **Principal investigator** to feature them on the homepage and People page and use their ORCID for publication imports. Use the rich-text **Biography** field for the lead profile and drag **Education** rows into the order you want them displayed.
 
 For an existing SQLite site, run `node scripts/migrate-professor-profile.mjs ./data.db` before deploying the new profile pages. It adds the Lab Members fields, copies the existing professor profile, and hides **Professor Profiles** from the sidebar while keeping the old entry in the database. If the old collection has several entries, select the lead investigator in Lab Members and rerun the migration.
+
+To consolidate **Lab Alumni** into **Lab Members** on an existing SQLite site, run `node scripts/migrate-lab-members-status.mjs ./data.db`. It adds **Lab status** (`Active` / `Alumni`) and optional alumni fields to **Lab Members**, configures the list columns (`Role` and `Lab status`), backfills existing members as `Active`, copies any **Lab Alumni** entries as `Alumni`, and hides **Lab Alumni** from the sidebar.
 
 Open **Google Scholar metrics** below **Import publications** in the sidebar. The page shows the saved totals, last successful update, and citations by year. Select **Open Scholar settings** to save a **SerpApi key**, then select **Refresh now** on the metrics page or in the published investigator's Lab Members editor. EmDash encrypts the key using `EMDASH_ENCRYPTION_KEY`.
 

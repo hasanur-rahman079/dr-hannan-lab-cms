@@ -8,7 +8,7 @@ import {
 import { PortableText } from "emdash/ui";
 import ResearchCards from "../components/ResearchCards.astro";
 import LabLayout from "../layouts/LabLayout.astro";
-import { inDisplayOrder, newsDate, newsDetailHref, projectMetadata, researchDetailHref } from "../utils/lab-content";
+import { inDisplayOrder, isActiveMember, newsDate, newsDetailHref, projectMetadata, researchDetailHref } from "../utils/lab-content";
 import { FBBL_SITE_TITLE, resolveStarterSiteIdentity } from "../utils/site-identity";
 import "../styles/lab-home.css";
 
@@ -45,12 +45,12 @@ const labName = siteTitle === "My Site" ? FBBL_SITE_TITLE : siteTitle;
 const description = siteTagline === "Built with EmDash" ? undefined : siteTagline;
 const profile = profiles.profile;
 const hasResearch = Boolean(areas.entries.length || projects.entries.length);
-const hasPeople = Boolean(profile || members.entries.length);
+const team = inDisplayOrder(members.entries.filter(({ data }) => data.id !== profile?.id && isActiveMember(data)));
+const hasPeople = Boolean(profile || team.length);
 const hasPapers = Boolean(papers.entries.length || profile?.scholar_url);
 const hasContact = Boolean(profile?.email || profile?.institution_url || profile?.institution);
 const imageDir = "/images/fbbl";
 const featuredAreas = inDisplayOrder(areas.entries).slice(0, 3);
-const team = inDisplayOrder(members.entries.filter(({ data }) => data.id !== profile?.id));
 const updates = news.entries
   .map(({ data }) => ({ data, href: newsDetailHref(data.slug), ...newsDate(data) }))
   .toSorted((a, b) => b.timestamp - a.timestamp);

@@ -4,6 +4,16 @@ export function inDisplayOrder<T extends { data: { display_order?: number } }>(e
 	);
 }
 
+/** Check whether a lab member entry represents an alumnus. */
+export function isAlumniMember(member: { member_status?: string }) {
+	return member.member_status?.trim().toLowerCase() === "alumni";
+}
+
+/** Treat unset member_status as active so legacy member records stay visible. */
+export function isActiveMember(member: { member_status?: string }) {
+	return !isAlumniMember(member);
+}
+
 export function researchDetailHref(kind: "areas" | "projects", slug: string | null) {
 	return slug ? `/research/${kind}/${encodeURIComponent(slug)}` : undefined;
 }

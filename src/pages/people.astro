@@ -9,7 +9,7 @@ import { getScholarAuthorId, scholarPluginId, scholarSnapshotKey } from "../util
 import type { ScholarMetrics as Snapshot } from "../utils/scholar-metrics";
 import DirectoryCard from "../components/DirectoryCard.astro";
 import LabLayout from "../layouts/LabLayout.astro";
-import { inDisplayOrder } from "../utils/lab-content";
+import { inDisplayOrder, isActiveMember } from "../utils/lab-content";
 
 const [profiles, members] = await Promise.all([
   getPrincipalInvestigator(),
@@ -26,7 +26,7 @@ const scholarId = getScholarAuthorId(profile?.scholar_url);
 const metrics = scholarId
   ? await new OptionsRepository(await getDb()).get<Snapshot>(`plugin:${scholarPluginId}:${scholarSnapshotKey(scholarId)}`)
   : null;
-const team = inDisplayOrder(members.entries.filter(({ data }) => data.id !== profile?.id));
+const team = inDisplayOrder(members.entries.filter(({ data }) => data.id !== profile?.id && isActiveMember(data)));
 ---
 
 <LabLayout title="People" description="The principal investigator and current members of the laboratory.">

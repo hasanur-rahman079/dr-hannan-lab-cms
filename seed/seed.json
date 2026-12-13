@@ -246,6 +246,9 @@
     {
       "slug": "lab_members",
       "titleField": "name",
+      "admin": {
+        "listColumns": ["role", "member_status"]
+      },
       "supports": ["drafts", "revisions"],
       "fields": [
         {
@@ -271,6 +274,17 @@
           "type": "boolean",
           "indexed": true,
           "translatable": false
+        },
+        {
+          "slug": "member_status",
+          "label": "Lab status",
+          "type": "select",
+          "defaultValue": "active",
+          "indexed": true,
+          "translatable": false,
+          "validation": {
+            "options": ["active", "alumni"]
+          }
         },
         {
           "slug": "department",
@@ -348,6 +362,16 @@
           }
         },
         {
+          "slug": "completion_year",
+          "label": "Completion year (alumni)",
+          "type": "integer"
+        },
+        {
+          "slug": "current_position",
+          "label": "Current position (alumni)",
+          "type": "string"
+        },
+        {
           "slug": "display_order",
           "label": "Display order",
           "type": "integer"
@@ -394,62 +418,6 @@
         }
       ],
       "label": "Lab News"
-    },
-    {
-      "slug": "lab_alumni",
-      "label": "Lab Alumni",
-      "labelSingular": "Alumni profile",
-      "titleField": "name",
-      "routable": false,
-      "fields": [
-        {
-          "slug": "name",
-          "label": "Full name",
-          "type": "string",
-          "required": true,
-          "searchable": true
-        },
-        {
-          "slug": "lab_role",
-          "label": "Role or degree in the lab",
-          "type": "string"
-        },
-        {
-          "slug": "completion_year",
-          "label": "Completion year",
-          "type": "integer"
-        },
-        {
-          "slug": "current_position",
-          "label": "Current position",
-          "type": "string"
-        },
-        {
-          "slug": "institution",
-          "label": "Current institution",
-          "type": "string"
-        },
-        {
-          "slug": "bio",
-          "label": "Short biography",
-          "type": "text"
-        },
-        {
-          "slug": "profile_url",
-          "label": "Profile link",
-          "type": "url"
-        },
-        {
-          "slug": "portrait",
-          "label": "Portrait",
-          "type": "image"
-        },
-        {
-          "slug": "display_order",
-          "label": "Display order",
-          "type": "integer"
-        }
-      ]
     },
     {
       "slug": "lab_collaborators",
@@ -874,6 +842,7 @@
             }
           ],
           "principal_investigator": true,
+          "member_status": "active",
           "role": "Professor",
           "email": "hannanbmb@bau.edu.bd",
           "profile_url": "https://bmb.bau.edu.bd/profile/BMB1010"
@@ -904,7 +873,6 @@
         }
       }
     ],
-    "lab_alumni": [],
     "lab_collaborators": [
       {
         "id": "shayla-sharmin",

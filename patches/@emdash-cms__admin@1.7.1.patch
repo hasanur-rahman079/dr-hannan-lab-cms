@@ -1,5 +1,5 @@
 diff --git a/dist/App-CpdiRFzC.js b/dist/App-CpdiRFzC.js
-index 38cab1af729f7c43e538b8e6c38d5de6ba434922..476cbed3b9ce08afa446f42ddb77c60f45188e33 100644
+index 38cab1af729f7c43e538b8e6c38d5de6ba434922..6bb88ea0abd9440a8d6f4d603a8d04d69bb659d1 100644
 --- a/dist/App-CpdiRFzC.js
 +++ b/dist/App-CpdiRFzC.js
 @@ -1,3 +1,4 @@
@@ -40,7 +40,25 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..476cbed3b9ce08afa446f42ddb77c60f
  				})]
  			}),
  			/* @__PURE__ */ jsx(Tabs, {
-@@ -75549,6 +75558,56 @@ function RequireAdmin({ children }) {
+@@ -57556,6 +57565,17 @@ function ContentListCustomCell({ column, value }) {
+ 			message: "Yes"
+ 		})
+ 	});
++	const normalizedMemberStatus = column.slug === "member_status" && typeof value === "string" ? value.trim().toLowerCase() : "";
++	if (normalizedMemberStatus === "active" || normalizedMemberStatus === "alumni") {
++		return /* @__PURE__ */ jsx("td", {
++			className: "max-w-48",
++			...tertiaryColumn,
++			children: /* @__PURE__ */ jsx(Badge, {
++				variant: normalizedMemberStatus === "alumni" ? "neutral" : "info",
++				children: text
++			})
++		});
++	}
+ 	return /* @__PURE__ */ jsx("td", {
+ 		className: "max-w-48",
+ 		...tertiaryColumn,
+@@ -75549,6 +75569,56 @@ function RequireAdmin({ children }) {
  }
  
  //#endregion
@@ -97,7 +115,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..476cbed3b9ce08afa446f42ddb77c60f
  //#region src/components/SandboxedPluginPage.tsx
  /**
  * SandboxedPluginPage
-@@ -75556,8 +75615,9 @@ function RequireAdmin({ children }) {
+@@ -75556,8 +75626,9 @@ function RequireAdmin({ children }) {
  * Renders a plugin's admin page using Block Kit. Sends page_load/block_action/form_submit
  * interactions to the plugin's admin route and renders the returned blocks.
  */
@@ -108,7 +126,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..476cbed3b9ce08afa446f42ddb77c60f
  	const [blocks, setBlocks] = useState([]);
  	const [loading, setLoading] = useState(true);
  	const [pending, setPending] = useState(false);
-@@ -75616,6 +75676,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75616,6 +75687,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  				message: "Failed to communicate with plugin"
  			}));
  		} finally {
@@ -116,7 +134,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..476cbed3b9ce08afa446f42ddb77c60f
  			if (generation === requestGeneration.current) {
  				if (showLoading) setLoading(false);
  				setPending(false);
-@@ -75624,6 +75685,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75624,6 +75696,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  	}, [
  		page,
  		pluginId,
@@ -124,7 +142,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..476cbed3b9ce08afa446f42ddb77c60f
  		_t
  	]);
  	useEffect(() => {
-@@ -75637,8 +75699,8 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75637,8 +75710,8 @@ function SandboxedPluginPage({ pluginId, page }) {
  		};
  	}, [sendInteraction, page]);
  	const handleAction = useCallback((interaction) => {
@@ -135,7 +153,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..476cbed3b9ce08afa446f42ddb77c60f
  	if (loading) return /* @__PURE__ */ jsx("div", {
  		className: "flex items-center justify-center py-16",
  		children: /* @__PURE__ */ jsx(Loader, {
-@@ -75666,7 +75728,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75666,7 +75739,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  		})
  	});
  	return /* @__PURE__ */ jsxs("div", {
@@ -144,7 +162,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..476cbed3b9ce08afa446f42ddb77c60f
  		children: [
  			toast && /* @__PURE__ */ jsx("div", {
  				className: `fixed end-4 top-4 z-50 rounded-lg border px-4 py-3 text-sm shadow-lg ${toast.type === "success" ? "border-kumo-success/50 bg-kumo-success-tint text-kumo-success" : toast.type === "error" ? "border-kumo-danger/50 bg-kumo-danger/10 text-kumo-danger" : "border-kumo-info/50 bg-kumo-info-tint text-kumo-info"}`,
-@@ -75674,6 +75736,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75674,6 +75747,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  			}),
  			/* @__PURE__ */ jsx("div", {
  				"aria-busy": pending || void 0,
@@ -152,7 +170,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..476cbed3b9ce08afa446f42ddb77c60f
  				className: pending ? "opacity-60 transition-opacity" : "transition-opacity",
  				children: /* @__PURE__ */ jsx(BlockRenderer, {
  					blocks,
-@@ -102743,9 +102806,19 @@ function PluginPage() {
+@@ -102743,9 +102817,19 @@ function PluginPage() {
  	const pagePath = "/" + (_splat || "");
  	const PluginComponent = usePluginPage(pluginId, pagePath);
  	if (PluginComponent) return /* @__PURE__ */ jsx(PluginComponent, {});

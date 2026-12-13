@@ -3,14 +3,23 @@ import Icon from "../components/Icon.astro";
 import { getEmDashCollection } from "emdash";
 import DirectoryCard from "../components/DirectoryCard.astro";
 import LabLayout from "../layouts/LabLayout.astro";
-import { inDisplayOrder } from "../utils/lab-content";
+import { inDisplayOrder, isAlumniMember } from "../utils/lab-content";
+import { getPrincipalInvestigator } from "../utils/principal-investigator";
 
-const result = await getEmDashCollection("lab_alumni", {
-  status: "published",
-  orderBy: { completion_year: "desc", name: "asc" },
-});
-if (Astro.cache?.enabled) Astro.cache.set(result.cacheHint);
-const alumni = inDisplayOrder(result.entries);
+const [profiles, result] = await Promise.all([
+  getPrincipalInvestigator(),
+  getEmDashCollection("lab_members", {
+    status: "published",
+    orderBy: { completion_year: "desc", name: "asc" },
+  }),
+]);
+if (Astro.cache?.enabled) {
+  Astro.cache.set(profiles.cacheHint);
+  Astro.cache.set(result.cacheHint);
+}
+const alumni = inDisplayOrder(
+  result.entries.filter(({ data }) => data.id !== profiles.profile?.id && isAlumniMember(data)),
+);
 ---
 
 <LabLayout title="Alumni" description="Former students and researchers of the laboratory.">
@@ -24,10 +33,11 @@ const alumni = inDisplayOrder(result.entries);
               <DirectoryCard
                 name={data.name}
                 image={data.portrait}
-                role={[data.lab_role, data.completion_year].filter(Boolean).join(" · ")}
+                role={[data.role, data.completion_year].filter(Boolean).join(" · ")}
                 affiliation={[data.current_position, data.institution].filter(Boolean).join(" · ")}
                 summary={data.bio}
                 link={data.profile_url}
+                email={data.email}
               />
             </li>
           ))}
