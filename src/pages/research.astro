@@ -1,9 +1,10 @@
 ---
 import Icon from "../components/Icon.astro";
 import { getEmDashCollection } from "emdash";
+import { Image } from "emdash/ui";
 import ResearchCards from "../components/ResearchCards.astro";
 import LabLayout from "../layouts/LabLayout.astro";
-import { inDisplayOrder, projectMetadata, researchDetailHref } from "../utils/lab-content";
+import { fundingBodySummary, inDisplayOrder, projectMetadata, researchDetailHref } from "../utils/lab-content";
 
 const [areas, projects] = await Promise.all([
   getEmDashCollection("research_areas", { status: "published" }),
@@ -19,6 +20,7 @@ if (Astro.cache?.enabled) {
 }
 
 const researchAreas = inDisplayOrder(areas.entries);
+const researchProjects = inDisplayOrder(projects.entries);
 ---
 
 <LabLayout title="Research" description="The lab’s research areas and selected projects.">
@@ -30,22 +32,35 @@ const researchAreas = inDisplayOrder(areas.entries);
       </section>
     )}
 
-    {projects.entries.length > 0 && (
+    {researchProjects.length > 0 && (
       <section id="research-projects" aria-labelledby="projects-heading">
         <div class="section-heading"><h2 id="projects-heading">Research projects</h2></div>
         <ul class="project-grid">
-          {projects.entries.map(({ data }) => {
+          {researchProjects.map(({ data }) => {
             const metadata = projectMetadata(data);
+            const funding = fundingBodySummary(data);
             const href = researchDetailHref("projects", data.slug);
             return (
               <li>
-                <article class="text-card">
-                  {metadata && <p class="record-meta">{metadata}</p>}
-                  <h3>{href ? <a href={href}>{data.title} <Icon name="next" /></a> : data.title}</h3>
-                  {data.summary && <p class="entry-description">{data.summary}</p>}
-                  {data.project_url && (
-                    <a class="line-link" href={data.project_url} aria-label={`Project source for ${data.title}`}>Project source <Icon name="external" /></a>
+                <article class:list={["text-card", { "text-card--media": Boolean(data.featured_image) }]}>
+                  {data.featured_image && (
+                    <div class="text-card-media">
+                      <Image
+                        image={data.featured_image}
+                        sizes="(max-width: 40rem) calc(100vw - 2.5rem), 28rem"
+                        placeholder={false}
+                      />
+                    </div>
                   )}
+                  <div class="text-card-copy">
+                    {metadata && <p class="record-meta">{metadata}</p>}
+                    <h3>{href ? <a href={href}>{data.title} <Icon name="next" /></a> : data.title}</h3>
+                    {funding && <p class="project-funding-line">{funding}</p>}
+                    {data.summary && <p class="entry-description">{data.summary}</p>}
+                    {data.project_url && (
+                      <a class="line-link" href={data.project_url} aria-label={`Project source for ${data.title}`}>Project source <Icon name="external" /></a>
+                    )}
+                  </div>
                 </article>
               </li>
             );
@@ -54,7 +69,7 @@ const researchAreas = inDisplayOrder(areas.entries);
       </section>
     )}
 
-    {researchAreas.length === 0 && projects.entries.length === 0 && (
+    {researchAreas.length === 0 && researchProjects.length === 0 && (
       <div class="empty-state">
         <h2>Research details are forthcoming</h2>
         <a class="line-link" href="/publications">Browse publications <Icon name="next" /></a>

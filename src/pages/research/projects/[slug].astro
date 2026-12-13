@@ -1,7 +1,9 @@
 ---
 import { decodeSlug, getEmDashEntry } from "emdash";
+import { Image } from "emdash/ui";
+import Icon from "../../../components/Icon.astro";
 import ResearchDetail from "../../../layouts/ResearchDetail.astro";
-import { projectMetadata } from "../../../utils/lab-content";
+import { projectMetadata, visibleFundingAmount } from "../../../utils/lab-content";
 
 const slug = decodeSlug(Astro.params.slug);
 if (!slug) return Astro.rewrite("/404");
@@ -12,6 +14,8 @@ if (!entry) return Astro.rewrite("/404");
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 
 const { data } = entry;
+const fundingBodies = (data.funding_bodies ?? []).filter((body) => Boolean(body?.name?.trim()));
+const hasGrantSection = Boolean(data.grant_title?.trim() || fundingBodies.length > 0);
 ---
 
 <ResearchDetail
@@ -21,4 +25,64 @@ const { data } = entry;
   content={{ collection: "research_projects", id: data.id, slug }}
   metadata={projectMetadata(data)}
   sourceUrl={data.project_url}
-/>
+>
+  {data.featured_image && (
+    <Image
+      image={data.featured_image}
+      sizes="(max-width: 50rem) calc(100vw - 2.5rem), 44rem"
+      priority
+      placeholder={false}
+    />
+  )}
+
+  {hasGrantSection && (
+    <section slot="after-details" class="project-funding" aria-labelledby="project-funding-heading">
+      <h2 id="project-funding-heading">Grant &amp; funding</h2>
+      {data.grant_title?.trim() && <p class="project-grant-title">{data.grant_title}</p>}
+      {fundingBodies.length > 0 && (
+        <ul class="funding-list">
+          {fundingBodies.map((body) => {
+            const amount = visibleFundingAmount(body);
+            const facts = [
+              body.grant_number?.trim() ? { label: "Grant number", value: body.grant_number.trim() } : null,
+              body.investigators?.trim() ? { label: "Investigators", value: body.investigators.trim() } : null,
+              body.year_range?.trim() ? { label: "Year range", value: body.year_range.trim() } : null,
+              amount ? { label: "Fund amount", value: amount } : null,
+            ].filter((item): item is { label: string; value: string } => Boolean(item));
+            return (
+              <li class="funding-card">
+                <div class="funding-card-header">
+                  {body.logo && (
+                    <div class="funding-logo">
+                      <Image image={body.logo} sizes="8rem" placeholder={false} />
+                    </div>
+                  )}
+                  <div class="funding-title-group">
+                    <h3>
+                      {body.website_url ? (
+                        <a href={body.website_url}>
+                          {body.name} <Icon name="external" />
+                        </a>
+                      ) : body.name}
+                    </h3>
+                    {body.grant_type?.trim() && <p class="record-meta">{body.grant_type.trim()}</p>}
+                  </div>
+                </div>
+                {facts.length > 0 && (
+                  <dl class="funding-facts">
+                    {facts.map(({ label, value }) => (
+                      <div>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  )}
+</ResearchDetail>

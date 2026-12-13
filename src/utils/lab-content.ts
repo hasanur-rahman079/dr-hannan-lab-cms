@@ -1,5 +1,5 @@
 import { getTermsForEntries } from "emdash";
-import type { Post } from "../../emdash-env";
+import type { FundingBodyItem, Post } from "../../emdash-env";
 
 export function inDisplayOrder<T extends { data: { display_order?: number } }>(entries: T[]) {
 	return entries.toSorted((a, b) =>
@@ -65,6 +65,25 @@ export function projectMetadata(project: {
 		? `${start_year}–${end_year}`
 		: start_year ?? end_year;
 	return [project_status, years].filter(Boolean).join(" · ");
+}
+
+/** Expose grant amount only when the project editor explicitly enables public display. */
+export function visibleFundingAmount(body: Pick<FundingBodyItem, "amount" | "show_amount">): string | undefined {
+	if (body.show_amount !== true) return;
+	const value = typeof body.amount === "string" ? body.amount.trim() : "";
+	return value || undefined;
+}
+
+export function fundingBodySummary(project: {
+	grant_title?: string;
+	funding_bodies?: FundingBodyItem[];
+}): string | undefined {
+	const names = (project.funding_bodies ?? [])
+		.map((body) => body?.name?.trim())
+		.filter((name): name is string => Boolean(name));
+	if (names.length > 0) return `Funded by ${names.join(", ")}`;
+	const grant = project.grant_title?.trim();
+	return grant ? `Grant: ${grant}` : undefined;
 }
 
 const calendarDateFormatter = new Intl.DateTimeFormat("en-GB", {

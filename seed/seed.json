@@ -227,6 +227,9 @@
     {
       "slug": "research_projects",
       "urlPattern": "/research/projects/{slug}",
+      "admin": {
+        "listColumns": ["project_status", "start_year"]
+      },
       "supports": [
         "drafts",
         "revisions",
@@ -241,6 +244,11 @@
           "searchable": true
         },
         {
+          "slug": "featured_image",
+          "label": "Featured image",
+          "type": "image"
+        },
+        {
           "slug": "summary",
           "label": "Summary",
           "type": "text"
@@ -249,6 +257,66 @@
           "slug": "details",
           "label": "Details",
           "type": "portableText"
+        },
+        {
+          "slug": "grant_title",
+          "label": "Grant title",
+          "type": "string"
+        },
+        {
+          "slug": "funding_bodies",
+          "label": "Funding bodies",
+          "type": "repeater",
+          "validation": {
+            "subFields": [
+              {
+                "slug": "name",
+                "label": "Funding body name",
+                "type": "string",
+                "required": true
+              },
+              {
+                "slug": "logo",
+                "label": "Logo",
+                "type": "image"
+              },
+              {
+                "slug": "website_url",
+                "label": "Website URL",
+                "type": "url"
+              },
+              {
+                "slug": "grant_type",
+                "label": "Type (e.g., Government, Institutional, International, Industry)",
+                "type": "string"
+              },
+              {
+                "slug": "grant_number",
+                "label": "Grant number",
+                "type": "string"
+              },
+              {
+                "slug": "investigators",
+                "label": "Investigators",
+                "type": "string"
+              },
+              {
+                "slug": "amount",
+                "label": "Fund amount",
+                "type": "string"
+              },
+              {
+                "slug": "show_amount",
+                "label": "Show fund amount on public page",
+                "type": "boolean"
+              },
+              {
+                "slug": "year_range",
+                "label": "Year range (e.g., 2024–2026)",
+                "type": "string"
+              }
+            ]
+          }
         },
         {
           "slug": "project_status",
@@ -269,6 +337,11 @@
           "slug": "project_url",
           "label": "Project link",
           "type": "url"
+        },
+        {
+          "slug": "display_order",
+          "label": "Display order",
+          "type": "integer"
         }
       ],
       "label": "Research Projects"

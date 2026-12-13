@@ -26,6 +26,7 @@ const backHref = isArea ? "/research#research-areas" : "/research#research-proje
     {metadata && <p class="record-meta">{metadata}</p>}
     <slot />
     {details?.length ? <div class="article-prose"><PortableText value={details} /></div> : null}
+    <slot name="after-details" />
     {sourceUrl && <a class="line-link" href={sourceUrl}>Project source <Icon name="external" /></a>}
   </article>
 </LabLayout>

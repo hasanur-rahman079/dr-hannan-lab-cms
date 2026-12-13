@@ -3,7 +3,7 @@ import { SchemaRegistry } from "emdash";
 import { createDialect } from "emdash/db/sqlite";
 import { Kysely } from "kysely";
 
-const targetSlugs = ["lab_members", "research_areas", "publications"];
+const targetSlugs = ["lab_members", "research_areas", "research_projects", "publications"];
 const seed = JSON.parse(await readFile(new URL("../seed/seed.json", import.meta.url), "utf8"));
 const database = process.argv[2] ?? "./data.db";
 const db = new Kysely({ dialect: createDialect({ url: database }) });

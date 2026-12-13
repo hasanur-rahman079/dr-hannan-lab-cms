@@ -23,8 +23,7 @@ const [settings, profiles, areas, papers, projects, members, news] = await Promi
   }),
   getEmDashCollection("research_projects", {
     status: "published",
-    orderBy: { published_at: "desc" },
-    limit: 3,
+    orderBy: { start_year: "desc", title: "asc" },
   }),
   getEmDashCollection("lab_members", { status: "published" }),
   getEmDashCollection("posts", {
@@ -50,6 +49,7 @@ const hasPapers = Boolean(papers.entries.length || profile?.scholar_url);
 const hasContact = Boolean(profile?.email || profile?.institution_url || profile?.institution);
 const imageDir = "/images/fbbl";
 const featuredAreas = inDisplayOrder(areas.entries).slice(0, 3);
+const featuredProjects = inDisplayOrder(projects.entries).slice(0, 3);
 const updates = news.entries
   .map(({ data }) => ({ data, href: postDetailHref(data.slug, data.id), ...postDate(data) }))
   .toSorted((a, b) => b.timestamp - a.timestamp)
@@ -92,11 +92,11 @@ const updates = news.entries
         <a class="line-link" href="/research">All research <Icon name="next" /></a>
       </div>
       {featuredAreas.length > 0 && <ResearchCards areas={featuredAreas} />}
-      {projects.entries.length > 0 && (
+      {featuredProjects.length > 0 && (
         <div class="project-list">
           <h3>Research projects</h3>
           <ul class="record-list">
-            {projects.entries.map(({ data }) => {
+            {featuredProjects.map(({ data }) => {
               const href = researchDetailHref("projects", data.slug);
               const metadata = projectMetadata(data);
               return (

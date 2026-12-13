@@ -196,17 +196,33 @@ export interface ResearchArea {
   terms?: Record<string, TaxonomyTerm[]>;
 }
 
+export interface FundingBodyItem {
+  name: string;
+  logo?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } } | null;
+  website_url?: string | null;
+  grant_type?: string | null;
+  grant_number?: string | null;
+  investigators?: string | null;
+  amount?: string | null;
+  show_amount?: boolean | null;
+  year_range?: string | null;
+}
+
 export interface ResearchProject {
   id: string;
   slug: string | null;
   status: string;
   title: string;
+  featured_image?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
   summary?: string;
+  details?: PortableTextBlock[];
+  grant_title?: string;
+  funding_bodies?: FundingBodyItem[];
   project_status?: string;
   start_year?: number;
   end_year?: number;
   project_url?: string;
-  details?: PortableTextBlock[];
+  display_order?: number;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
