@@ -4,13 +4,13 @@ import type { PluginContext, RouteContext } from "emdash";
 import { findPrincipalInvestigator } from "../utils/principal-investigator";
 import { getScholarAuthorId, scholarPluginId, scholarSnapshotKey } from "../utils/scholar-metrics";
 import type { ScholarMetrics } from "../utils/scholar-metrics";
+import { formatSyncDate } from "../utils/sync-date";
 
 const task = "refresh-scholar-metrics";
 const page = "/overview";
 const panelRoute = "editor/scholar-metrics";
 const keySetting = "serpApiKey";
 const number = new Intl.NumberFormat("en");
-const date = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" });
 
 function isCount(value: unknown): value is number {
 	return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
@@ -59,7 +59,7 @@ function dashboardMetrics(metrics: ScholarMetrics): Block[] {
 		{ label: "h-index", value: number.format(metrics.hIndex) },
 		{ label: "i10-index", value: number.format(metrics.i10Index) },
 	] }, {
-		type: "context", text: `Last updated ${date.format(new Date(metrics.updatedAt))} (Bangladesh time)`,
+		type: "context", text: `Last synced ${formatSyncDate(metrics.updatedAt)} (Bangladesh time)`,
 	}];
 	if (!metrics.yearly.length) return blocks;
 
@@ -145,10 +145,10 @@ export function createPlugin() {
 				{ label: "Total citations", value: number.format(metrics.citations) },
 				{ label: "h-index", value: number.format(metrics.hIndex) },
 				{ label: "i10-index", value: number.format(metrics.i10Index) },
-				{ label: "Last updated (Bangladesh time)", value: date.format(new Date(metrics.updatedAt)) },
+				{ label: "Last synced (Bangladesh time)", value: formatSyncDate(metrics.updatedAt) },
 			] });
-		} else if (apiKey) {
-			blocks.push({ type: "section", text: "Scholar metrics have yet to be fetched." });
+		} else {
+			blocks.push({ type: "context", text: "No successful Scholar sync recorded yet." });
 		}
 		if (!apiKey) {
 			blocks.push({ type: "section", text: "A site administrator can save or replace the SerpApi key in plugin settings." });

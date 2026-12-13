@@ -1,13 +1,18 @@
 import type { Block, BlockResponse } from "@emdash-cms/blocks";
-import { ContentSaveRejectedError, definePlugin, definePluginRoute } from "emdash";
+import { ContentSaveRejectedError, definePlugin, definePluginRoute, OptionsRepository } from "emdash";
 import type { ContentAccess, PluginContext } from "emdash";
+import { getDb } from "emdash/runtime";
 import { parseCalendarDate } from "../utils/lab-content";
 import { findPrincipalInvestigator } from "../utils/principal-investigator";
+import { formatSyncDate } from "../utils/sync-date";
 import { fetchDoi, fetchOrcid, normalizeDoi, normalizeOrcid } from "./publication-metadata";
 import type { Citation } from "./publication-metadata";
 
 const collection = "publications";
 const page = "/import";
+const lastManualImportKey = "last-success";
+export const nightlyOrcidPluginId = "nightly-orcid-import";
+export const lastNightlySyncKey = (orcid: string) => `last-success:${orcid}`;
 const extraFields = ["publication_date", "volume", "issue", "pages", "journal_url", "serial_number", "issn"];
 type PublicationItem = Awaited<ReturnType<ContentAccess["list"]>>["items"][number];
 
@@ -98,7 +103,11 @@ export async function getProfileOrcid(content: ContentAccess, schema: NonNullabl
 	return normalizeOrcid(professor?.data.orcid_url);
 }
 
-function importScreen(defaultOrcid: string, result: Block[] = []): BlockResponse {
+function importScreen(
+	defaultOrcid: string,
+	sync: { manual: string | null; nightly: string | null; configuredOrcid: string },
+	result: Block[] = [],
+): BlockResponse {
 	const feedback = result.find((block) => block.type === "banner");
 	return {
 		toast: feedback?.title ? {
@@ -106,21 +115,40 @@ function importScreen(defaultOrcid: string, result: Block[] = []): BlockResponse
 			type: feedback.variant === "error" ? "error" : feedback.variant === "alert" ? "info" : "success",
 		} : undefined,
 		blocks: [
-			{ type: "section", text: "Import citations as drafts. Review them in Publications before publishing." },
-			...result,
-			{ type: "header", text: "Add one publication" },
+			{ type: "context", block_id: "import-help", text: "Manual imports are saved as drafts for review in Publications." },
 			{
-				type: "form", block_id: "doi-form",
-				fields: [{ type: "text_input", action_id: "identifier", label: "DOI or DOI URL", placeholder: "10.1234/example" }],
-				submit: { action_id: "doi", label: "Create publication draft" },
+				type: "fields", block_id: "import-status", fields: [
+					{ label: "Last nightly ORCID sync", value: sync.nightly
+						? `${formatSyncDate(sync.nightly)} (Bangladesh time)`
+						: sync.configuredOrcid ? "Not synced yet" : "Add the principal investigator’s ORCID iD" },
+					{ label: "Last manual import", value: sync.manual
+						? `${formatSyncDate(sync.manual)} (Bangladesh time)`
+						: "No imports yet" },
+				],
 			},
-			{ type: "divider" },
-			{ type: "header", text: "Import from ORCID" },
-			{ type: "section", text: "Use the professor’s ORCID to import a bibliography or check for new works. Existing records are skipped." },
+			...result,
 			{
-				type: "form", block_id: "orcid-form",
-				fields: [{ type: "text_input", action_id: "identifier", label: "ORCID iD or profile URL", initial_value: defaultOrcid, placeholder: "0000-0000-0000-0000" }],
-				submit: { action_id: "orcid", label: "Import ORCID publications" },
+				type: "columns", block_id: "import-methods",
+				columns: [
+					[
+						{ type: "header", text: "Import by DOI" },
+						{ type: "context", text: "Look up the citation for one publication." },
+						{
+							type: "form", block_id: "doi-form",
+							fields: [{ type: "text_input", action_id: "identifier", label: "DOI or DOI URL", placeholder: "10.1234/example" }],
+							submit: { action_id: "doi", label: "Create draft" },
+						},
+					],
+					[
+						{ type: "header", text: "Import from ORCID" },
+						{ type: "context", text: "Import a bibliography and skip existing records." },
+						{
+							type: "form", block_id: "orcid-form",
+							fields: [{ type: "text_input", action_id: "identifier", label: "ORCID iD or profile URL", initial_value: defaultOrcid, placeholder: "0000-0000-0000-0000" }],
+							submit: { action_id: "orcid", label: "Import drafts" },
+						},
+					],
+				],
 			},
 		],
 	};
@@ -178,12 +206,19 @@ export function createPlugin() {
 					}
 
 					const defaultOrcid = await getProfileOrcid(ctx.content, ctx.schema) ?? "";
-					if (input.type === "page_load") return importScreen(defaultOrcid);
+					const [manual, nightly] = await Promise.all([
+						ctx.kv.get<string>(lastManualImportKey),
+						defaultOrcid
+							? new OptionsRepository(await getDb()).get<string>(`plugin:${nightlyOrcidPluginId}:${lastNightlySyncKey(defaultOrcid)}`)
+							: null,
+					]);
+					const sync = { manual, nightly, configuredOrcid: defaultOrcid };
+					if (input.type === "page_load") return importScreen(defaultOrcid, sync);
 
 					const value = record(input.values)?.identifier;
 					const identifier = action === "doi" ? normalizeDoi(value) : normalizeOrcid(value);
 					const currentOrcid = action === "orcid" ? identifier ?? defaultOrcid : defaultOrcid;
-					const error = (message: string) => importScreen(currentOrcid, [{ type: "banner", variant: "error", title: message }]);
+					const error = (message: string) => importScreen(currentOrcid, sync, [{ type: "banner", variant: "error", title: message }]);
 					if (!identifier) return error(action === "doi" ? "Enter a valid DOI or DOI URL." : "Enter a valid ORCID iD or profile URL.");
 
 					let metadata;
@@ -199,6 +234,11 @@ export function createPlugin() {
 						return error(err instanceof Error ? err.message : "Publication metadata could not be loaded.");
 					}
 					const { added, duplicates, failed } = await saveDrafts(ctx.content, metadata.citations);
+					if (!failed) {
+						const completedAt = new Date().toISOString();
+						await ctx.kv.set(lastManualImportKey, completedAt);
+						sync.manual = completedAt;
+					}
 					const summary = action === "doi" && duplicates.length
 						? "A publication with this DOI or title already exists."
 						: `${added.length} draft${added.length === 1 ? "" : "s"} created.`;
@@ -214,7 +254,7 @@ export function createPlugin() {
 						type: "link", appearance: "primary", label: "Open publication",
 						target: { kind: "content", collection, id: item.id, locale: item.locale ?? undefined },
 					}] });
-					return importScreen(currentOrcid, result);
+					return importScreen(currentOrcid, sync, result);
 				},
 			}),
 		},

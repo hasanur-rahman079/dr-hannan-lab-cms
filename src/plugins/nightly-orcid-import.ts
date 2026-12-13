@@ -1,6 +1,6 @@
 import { definePlugin } from "emdash";
 import type { PluginContentItem } from "emdash";
-import { getProfileOrcid, hasPublicationSchema, saveDrafts } from "./publication-import";
+import { getProfileOrcid, hasPublicationSchema, lastNightlySyncKey, nightlyOrcidPluginId, saveDrafts } from "./publication-import";
 import { fetchOrcid } from "./publication-metadata";
 
 const task = "sync-orcid";
@@ -9,7 +9,7 @@ type PendingDraft = Pick<PluginContentItem, "id" | "version" | "draftRevisionId"
 
 export function createPlugin() {
 	return definePlugin({
-		id: "nightly-orcid-import",
+		id: nightlyOrcidPluginId,
 		version: "1.0.0",
 		displayName: "Nightly ORCID import",
 		capabilities: ["content:write", "content:publish", "network:request", "schema:read"],
@@ -66,6 +66,7 @@ export function createPlugin() {
 					}
 					log.info("Nightly ORCID import finished", { published, duplicates: duplicates.length, skipped, sourceWarnings, pending: retry.length, failed });
 					if (failed || retry.length) throw new Error("Some publications could not be imported or published. The next run will retry them.");
+					await kv.set(lastNightlySyncKey(orcid), new Date().toISOString());
 				},
 			},
 		},

@@ -1,5 +1,5 @@
 diff --git a/dist/App-CpdiRFzC.js b/dist/App-CpdiRFzC.js
-index 38cab1af729f7c43e538b8e6c38d5de6ba434922..a29e01407f4214601a3033868497610524c50b4d 100644
+index 38cab1af729f7c43e538b8e6c38d5de6ba434922..476cbed3b9ce08afa446f42ddb77c60f45188e33 100644
 --- a/dist/App-CpdiRFzC.js
 +++ b/dist/App-CpdiRFzC.js
 @@ -1,3 +1,4 @@
@@ -97,16 +97,18 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..a29e01407f4214601a30338684976105
  //#region src/components/SandboxedPluginPage.tsx
  /**
  * SandboxedPluginPage
-@@ -75556,7 +75615,7 @@ function RequireAdmin({ children }) {
+@@ -75556,8 +75615,9 @@ function RequireAdmin({ children }) {
  * Renders a plugin's admin page using Block Kit. Sends page_load/block_action/form_submit
  * interactions to the plugin's admin route and renders the returned blocks.
  */
 -function SandboxedPluginPage({ pluginId, page }) {
 +function SandboxedPluginPage({ pluginId, page, onSubmitSettled }) {
  	const { _: _t } = useLingui();
++	const isPublicationImport = pluginId === "publication-import" && page === "/import";
  	const [blocks, setBlocks] = useState([]);
  	const [loading, setLoading] = useState(true);
-@@ -75616,6 +75675,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+ 	const [pending, setPending] = useState(false);
+@@ -75616,6 +75676,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  				message: "Failed to communicate with plugin"
  			}));
  		} finally {
@@ -114,7 +116,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..a29e01407f4214601a30338684976105
  			if (generation === requestGeneration.current) {
  				if (showLoading) setLoading(false);
  				setPending(false);
-@@ -75624,6 +75684,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75624,6 +75685,7 @@ function SandboxedPluginPage({ pluginId, page }) {
  	}, [
  		page,
  		pluginId,
@@ -122,7 +124,7 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..a29e01407f4214601a30338684976105
  		_t
  	]);
  	useEffect(() => {
-@@ -75637,8 +75698,8 @@ function SandboxedPluginPage({ pluginId, page }) {
+@@ -75637,8 +75699,8 @@ function SandboxedPluginPage({ pluginId, page }) {
  		};
  	}, [sendInteraction, page]);
  	const handleAction = useCallback((interaction) => {
@@ -133,12 +135,52 @@ index 38cab1af729f7c43e538b8e6c38d5de6ba434922..a29e01407f4214601a30338684976105
  	if (loading) return /* @__PURE__ */ jsx("div", {
  		className: "flex items-center justify-center py-16",
  		children: /* @__PURE__ */ jsx(Loader, {
+@@ -75666,7 +75728,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+ 		})
+ 	});
+ 	return /* @__PURE__ */ jsxs("div", {
+-		className: "relative",
++		className: isPublicationImport ? "relative publication-import-screen" : "relative",
+ 		children: [
+ 			toast && /* @__PURE__ */ jsx("div", {
+ 				className: `fixed end-4 top-4 z-50 rounded-lg border px-4 py-3 text-sm shadow-lg ${toast.type === "success" ? "border-kumo-success/50 bg-kumo-success-tint text-kumo-success" : toast.type === "error" ? "border-kumo-danger/50 bg-kumo-danger/10 text-kumo-danger" : "border-kumo-info/50 bg-kumo-info-tint text-kumo-info"}`,
+@@ -75674,6 +75736,7 @@ function SandboxedPluginPage({ pluginId, page }) {
+ 			}),
+ 			/* @__PURE__ */ jsx("div", {
+ 				"aria-busy": pending || void 0,
++				"data-publication-import-blocks": isPublicationImport ? "" : void 0,
+ 				className: pending ? "opacity-60 transition-opacity" : "transition-opacity",
+ 				children: /* @__PURE__ */ jsx(BlockRenderer, {
+ 					blocks,
+@@ -102743,9 +102806,19 @@ function PluginPage() {
+ 	const pagePath = "/" + (_splat || "");
+ 	const PluginComponent = usePluginPage(pluginId, pagePath);
+ 	if (PluginComponent) return /* @__PURE__ */ jsx(PluginComponent, {});
+-	return /* @__PURE__ */ jsx(SandboxedPluginPage, {
+-		pluginId,
+-		page: pagePath
++	const content = /* @__PURE__ */ jsx(SandboxedPluginPage, { pluginId, page: pagePath });
++	if (pluginId !== "publication-import" || pagePath !== "/import") return content;
++	return /* @__PURE__ */ jsxs("section", {
++		className: "publication-import-page",
++		"aria-labelledby": "publication-import-page-title",
++		children: [
++			/* @__PURE__ */ jsx("h1", {
++				id: "publication-import-page-title",
++				className: "text-2xl font-semibold leading-tight",
++				children: "Import publications"
++			}),
++			content
++		]
+ 	});
+ }
+ const notFoundRoute = createRoute({
 diff --git a/dist/publication-import-dialog.css b/dist/publication-import-dialog.css
 new file mode 100644
-index 0000000000000000000000000000000000000000..6350c1ebb5789d303c4a0e3c17e31694b70feab2
+index 0000000000000000000000000000000000000000..44d1fd078bc65ca72178d5f08a0a3a7d9736505a
 --- /dev/null
 +++ b/dist/publication-import-dialog.css
-@@ -0,0 +1,13 @@
+@@ -0,0 +1,81 @@
 +.publication-import-dialog {
 +	margin: auto;
 +	width: min(38rem, calc(100% - 2rem));
@@ -151,4 +193,72 @@ index 0000000000000000000000000000000000000000..6350c1ebb5789d303c4a0e3c17e31694
 +	background: rgb(0 0 0 / 50%);
 +	overflow: hidden;
 +	overscroll-behavior: contain;
++}
++
++.publication-import-page {
++	display: grid;
++	gap: .625rem;
++	inline-size: 100%;
++	max-inline-size: 60rem;
++}
++
++.publication-import-screen {
++	container: publication-import / inline-size;
++}
++
++/* The two Block Kit grids contain sync status and import methods, respectively. */
++[data-publication-import-blocks] > div > div > .grid-cols-2 {
++	grid-template-columns: minmax(0, 1fr);
++}
++
++[data-publication-import-blocks] > div > div > .gap-x-6 {
++	gap: .75rem 1.5rem;
++	padding: .875rem 1rem;
++	border: 1px solid var(--color-kumo-line);
++	border-radius: .75rem;
++	background: var(--color-kumo-tint);
++}
++
++[data-publication-import-blocks] .gap-x-6 .truncate {
++	overflow: visible;
++	white-space: normal;
++	overflow-wrap: anywhere;
++	font-size: .875rem;
++	font-weight: 500;
++}
++
++[data-publication-import-blocks] > div > div > .gap-4 > div {
++	min-inline-size: 0;
++	padding: 1rem;
++	border: 1px solid var(--color-kumo-line);
++	border-radius: .75rem;
++	background: var(--color-kumo-base);
++}
++
++[data-publication-import-blocks] .grid-cols-2.gap-4 > div > div {
++	min-block-size: 100%;
++	gap: .625rem;
++}
++
++[data-publication-import-blocks] .grid-cols-2.gap-4 h2 {
++	font-size: 1.0625rem;
++	line-height: 1.35;
++	font-weight: 600;
++}
++
++[data-publication-import-blocks] .grid-cols-2.gap-4 > div > div > :last-child {
++	margin-block-start: auto;
++	padding-block-start: .375rem;
++}
++
++@container publication-import (min-width: 28rem) {
++	[data-publication-import-blocks] > div > div > .gap-x-6 {
++		grid-template-columns: repeat(2, minmax(0, 1fr));
++	}
++}
++
++@container publication-import (min-width: 37rem) {
++	[data-publication-import-blocks] > div > div > .grid-cols-2.gap-4 {
++		grid-template-columns: repeat(2, minmax(0, 1fr));
++	}
 +}
